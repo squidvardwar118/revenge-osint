@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Оплата Pro — Revenge OSINT</title>
+<link rel="stylesheet" href="style.css?v=240" />
+<style>
+  .doc { max-width: 640px; margin: 0 auto; padding: 60px 20px 80px; line-height: 1.7; text-align: center; }
+  .doc h1 { font-size: 30px; font-weight: 600; }
+  .doc p { color: #cfcfd4; font-size: 15px; }
+  .pay-state { margin: 26px 0; font-size: 16px; }
+  .pay-state.ok { color: #7ee2a8; }
+  .pay-state.err { color: #ff8a8a; }
+  .pay-btn { display: inline-block; margin-top: 10px; padding: 10px 22px; border: 1px solid #e9bd52; border-radius: 8px;
+    background: transparent; color: #f7d774; font: inherit; cursor: pointer; }
+  .pay-btn[hidden] { display: none; }
+  .pay-small { font-size: 13px !important; color: #9a9aa2 !important; }
+  .pay-small a { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="30" height="30" /><span>REVENGE<b>OSINT</b></span></a>
+</header>
+<main class="doc">
+  <h1>Оплата Revenge OSINT Pro</h1>
+  <p>Разовая покупка без автопродления. Окно оплаты откроет платёжный партнёр Paddle — он принимает карту и выступает продавцом (Merchant of Record).</p>
+  <p id="state" class="pay-state">Готовим окно оплаты…</p>
+  <button id="again" class="pay-btn" type="button" hidden>Открыть окно оплаты</button>
+  <p class="pay-small">После оплаты вернитесь в приложение: Pro включится автоматически в течение минуты (или нажмите «Обновить» на странице Pro).</p>
+  <p class="pay-small">Покупая, вы соглашаетесь с <a href="terms.html">условиями использования</a> и <a href="refund.html">правилами возврата</a>. <a href="privacy.html">Политика конфиденциальности</a>.</p>
+</main>
+
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<script>
+  // Client-side token из Paddle (Developer tools → Authentication → Client-side tokens).
+  // Заполняет владелец. Токен вида test_… включает песочницу (sandbox), live_… — боевой режим.
+  const PADDLE_CLIENT_TOKEN = "test_215190abc4b20e067c7148f47de";
+
+  const state = document.getElementById("state");
+  const again = document.getElementById("again");
+  const txn = new URLSearchParams(location.search).get("_ptxn");
+  const say = (text, cls = "") => { state.textContent = text; state.className = "pay-state " + cls; };
+
+  if (!txn || !/^txn_[a-z0-9]+$/i.test(txn)) {
+    say("Счёт не найден. Откройте оплату из приложения: Профиль → Pro → выбрать тариф.", "err");
+  } else if (!PADDLE_CLIENT_TOKEN) {
+    say("Оплата ещё не настроена. Попробуйте позже.", "err");
+  } else if (!window.Paddle) {
+    say("Не удалось загрузить Paddle. Отключите блокировщик рекламы для этой страницы и обновите её.", "err");
+  } else {
+    if (PADDLE_CLIENT_TOKEN.startsWith("test_")) Paddle.Environment.set("sandbox");
+    // Paddle.js сам открывает окно оплаты по параметру ?_ptxn= в адресе
+    Paddle.Initialize({
+      token: PADDLE_CLIENT_TOKEN,
+      eventCallback(ev) {
+        switch (ev.name) {
+          case "checkout.loaded":
+            say("Окно оплаты открыто.");
+            again.hidden = true;
+            break;
+          case "checkout.completed":
+            say("Оплата прошла. Вернитесь в приложение — Pro включится автоматически.", "ok");
+            again.hidden = true;
+            break;
+          case "checkout.closed":
+            if (!state.classList.contains("ok")) {
+              say("Окно оплаты закрыто.");
+              again.hidden = false;
+            }
+            break;
+          case "checkout.error":
+            say("Paddle сообщил об ошибке. Попробуйте ещё раз или создайте новый счёт в приложении.", "err");
+            again.hidden = false;
+            break;
+        }
+      },
+    });
+    again.addEventListener("click", () => Paddle.Checkout.open({ transactionId: txn }));
+    // Если окно так и не открылось (например, счёт уже оплачен или устарел) — даём кнопку
+    setTimeout(() => { if (state.textContent.startsWith("Готовим")) { say("Окно оплаты не открылось."); again.hidden = false; } }, 8000);
+  }
+</script>
+</body>
+</html>

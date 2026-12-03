@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Revenge OSINT — разведка по открытым источникам</title>
+<meta name="description" content="Приложение для разведки по открытым источникам: 29 модулей, 2638 площадок для проверки ников, паутина из 4300+ сервисов, плагины. Windows, Linux и Android, основные функции бесплатно." />
+<meta property="og:title" content="Revenge OSINT 2.7" />
+<meta property="og:description" content="29 модулей разведки по открытым источникам, паутина из 4300+ сервисов и плагины. Ваши запросы мы не собираем." />
+<meta property="og:image" content="img/web.png" />
+<link rel="icon" href="img/logo.png" />
+<link rel="stylesheet" href="style.css?v=235" />
+</head>
+<body>
+<div class="beam" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="#top">
+    <img src="img/logo.png" alt="" width="30" height="30" />
+    <span>REVENGE<b>OSINT</b></span>
+  </a>
+  <nav>
+    <a href="#modules">МОДУЛИ</a>
+    <a href="#base">БАЗА</a>
+    <a href="#look">ИНТЕРФЕЙС</a>
+    <a href="#limits">ПРИНЦИПЫ</a>
+    <a href="#install">УСТАНОВКА</a>
+    <a href="#faq">ВОПРОСЫ</a>
+    <a href="plugins.html">ПЛАГИНЫ</a>
+  </nav>
+  <button type="button" class="motion-toggle" id="motion-toggle" aria-pressed="true" title="Включить или выключить анимации">ДВИЖЕНИЕ</button>
+  <a class="pill ghost-pill" href="account.html" id="acc-pill">ВОЙТИ</a>
+  <a class="pill" href="#install">СКАЧАТЬ</a>
+</header>
+
+<main id="top">
+  
+  <section class="hero">
+    <canvas id="hands" aria-hidden="true"></canvas>
+    <div class="counts">
+      <div class="count">
+        <b data-to="29">29</b>
+        <span>модулей разведки<br />в одном окне</span>
+      </div>
+      <div class="count">
+        <b data-to="2638">2638</b>
+        <span>площадок проверяет<br />по нику</span>
+      </div>
+      <div class="count">
+        <b data-to="4382">4382</b>
+        <span>сервиса в паутине<br />с описаниями</span>
+      </div>
+      <div class="count">
+        <b data-to="0">0</b>
+        <span>ваших запросов<br />мы храним. Никогда</span>
+      </div>
+    </div>
+
+  </section>
+
+  
+  <div class="ticker" id="ticker" aria-hidden="true"></div>
+
+  
+  <section class="hero intro">
+    <p class="live"><i></i>ПРИЛОЖЕНИЕ · WINDOWS · LINUX · ANDROID · ВЕРСИЯ 2.7<span id="online" hidden> · <b></b> СЕЙЧАС В ПРИЛОЖЕНИИ</span></p>
+    <h1>Разведка по открытым источникам</h1>
+    <p class="lead">
+      Домены, сети, сертификаты, реестры, карты и блокчейн — в одном окне, плюс паутина из 4300+ сервисов
+      с пояснением, что каждый умеет. Ядро на Rust, установщик 8 МБ, без ключей API. Основное бесплатно,
+      Pro — по желанию.
+    </p>
+    <div class="row">
+      <a class="btn" href="#install" id="hero-dl">Скачать</a>
+      <a class="btn ghost" href="#modules">Что внутри</a>
+    </div>
+    <p class="note">Версия 2.7 · декабрь 2026 · Windows 10 и 11 · Linux · Android 8+</p>
+  </section>
+
+
+  
+  <section id="modules" class="block">
+    <p class="num">( 01 )</p>
+    <h2>Что умеет</h2>
+    <p class="sub">Каждый модуль обращается к публичным источникам напрямую. Повторный запрос берётся из кэша на вашем компьютере.</p>
+
+    <div class="groups">
+      <article>
+        <h3>Сеть и IP</h3>
+        <ul>
+          <li><b>Полный скан</b><span>определяет тип цели и запускает все подходящие модули сразу</span></li>
+          <li><b>Геолокация IP</b><span>страна, город, провайдер, ASN, признаки VPN и хостинга</span></li>
+          <li><b>Скан портов</b><span>24 популярных TCP-порта с названиями служб</span></li>
+          <li><b>Сеть и ASN</b><span>диапазон RDAP, владелец сети, ссылка на BGP</span></li>
+          <li><b>Threat Intel</b><span>urlscan.io, VirusTotal, Shodan, AbuseIPDB, GreyNoise</span></li>
+        </ul>
+      </article>
+
+      <article>
+        <h3>Домены и сайты</h3>
+        <ul>
+          <li><b>DNS-записи</b><span>A, AAAA, MX, NS, TXT, SOA, CNAME, CAA</span></li>
+          <li><b>Поддомены</b><span>crt.sh, CertSpotter, AlienVault OTX, HackerTarget и перебор</span></li>
+          <li><b>WHOIS</b><span>RDAP, а для зон .ru, .su и .рф — классический WHOIS</span></li>
+          <li><b>SSL/TLS</b><span>проверка цепочки, протокол, шифр, домены в сертификате, срок</span></li>
+          <li><b>HTTP-заголовки</b><span>статус, цепочка редиректов, сервер, 11 технологий</span></li>
+          <li><b>Защита сайта</b><span>6 заголовков безопасности и утечки версий ПО</span></li>
+          <li><b>Структура сайта</b><span>robots.txt, закрытые разделы, sitemap</span></li>
+        </ul>
+      </article>
+
+      <article>
+        <h3>Ники и контакты</h3>
+        <ul>
+          <li><b>Проверка ника</b><span>2638 площадок с отсевом ложных срабатываний</span></li>
+          <li><b>Ссылки по нику</b><span>прямые адреса профилей 24 платформ</span></li>
+          <li><b>Проверка Email</b><span>MX, почтовый провайдер, одноразовость, SPF, Gravatar</span></li>
+          <li><b>Номер телефона</b><span>страна, код, формат, корректность</span></li>
+        </ul>
+      </article>
+
+      <article>
+        <h3>Геолокация и финансы</h3>
+        <ul>
+          <li><b>Координаты</b><span>адрес по координатам и ссылки на шесть карт</span></li>
+          <li><b>Поиск адреса</b><span>адрес в координаты и обратно, работает и по IP</span></li>
+          <li><b>Обратный поиск фото</b><span>Google, Яндекс, TinEye, анализ подделок</span></li>
+          <li><b>Крипто-кошелёк</b><span>баланс и транзакции BTC и ETH, два источника</span></li>
+          <li><b>Компания</b><span>реестр GLEIF, санкции, ЕГРЮЛ, патенты</span></li>
+        </ul>
+      </article>
+      <article>
+        <h3>Архивы и контент</h3>
+        <ul>
+          <li><b>Wayback Machine</b><span>история копий сайта за все годы</span></li>
+          <li><b>Поддомены из архива</b><span>что сайт открывал в прошлом</span></li>
+          <li><b>Favicon-хэш</b><span>готовые ссылки на поиск в Shodan, FOFA, ZoomEye</span></li>
+          <li><b>RSS и Atom</b><span>лента сайта и последние записи</span></li>
+          <li><b>Дорки</b><span>готовые поисковые запросы по домену</span></li>
+        </ul>
+      </article>
+      <article>
+        <h3>Инфраструктура</h3>
+        <ul>
+          <li><b>CDN и хостинг</b><span>кто стоит перед сайтом и чья это сеть</span></li>
+          <li><b>Узел Tor</b><span>является ли адрес выходным узлом Tor</span></li>
+          <li><b>GitHub</b><span>публичный профиль и репозитории организации</span></li>
+        </ul>
+      </article>
+      <article>
+        <h3>Проверь себя и мониторинг</h3>
+        <ul>
+          <li><b>Проверь себя</b><span>что видно о вашей почте, домене или нике — и как это закрыть</span></li>
+          <li><b>Утечки</b><span>ссылки на Have I Been Pwned и Mozilla Monitor: только факт утечки, без данных</span></li>
+          <li><b>Мониторинг доменов</b><span>сертификат и DNS проверяются сами, изменения — уведомлением</span></li>
+          <li><b>Инструменты</b><span>генератор паролей, QR-коды, хэши и кодировки</span></li>
+        </ul>
+      </article>
+      <article>
+        <h3>Паутина и плагины</h3>
+        <ul>
+          <li><b>Паутина</b><span>4300+ сервисов деревом: для чего, что вводить, что получишь, как искать</span></li>
+          <li><b>Фильтр «Что у вас есть?»</b><span>ник, почта, домен, IP, фото, координаты, крипто и другое</span></li>
+          <li><b>Плагины</b><span>свои модули, площадки, темы, ветки паутины, ссылки и сценарии — <a href="plugins.html">как сделать</a></span></li>
+          <li><b>Подробный режим</b><span>в Pro каждый модуль даёт в 3–5 раз больше сведений</span></li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="strip">
+      <div><b>Параллельно</b><span>источники опрашиваются одновременно</span></div>
+      <div><b>Кэш</b><span>повтор запроса не тратит время</span></div>
+      <div><b>Экспорт</b><span>JSON, CSV и HTML-отчёт</span></div>
+      <div><b>Устойчивость</b><span>сбой источника не закрывает программу</span></div>
+    </div>
+  </section>
+
+  
+  <section id="base" class="block">
+    <p class="num">( 02 )</p>
+    <h2>База источников</h2>
+    <p class="sub">
+      Та же база, что вшита в приложение: каталог сервисов и список площадок для проверки ников.
+      Здесь её можно посмотреть и найти нужный сервис — всё открывается в новой вкладке.
+    </p>
+
+    <div class="base-bar">
+      <div class="search">
+        <span class="mono">&gt;</span>
+        <input type="search" id="q" placeholder="поиск по базе: shodan, карты, telegram…" autocomplete="off" aria-label="Поиск по базе" />
+        <button type="button" id="q-clear" hidden aria-label="Очистить">✕</button>
+      </div>
+      <p class="found mono" id="found">606 сервисов · 51 категория</p>
+    </div>
+
+    <div class="chips" id="chips"></div>
+    <div id="base-list" class="base-list"></div>
+    <p class="note" id="base-note">Каталог собран из открытых источников. Приложение обновляет его у всех пользователей.</p>
+  </section>
+
+  
+  <section id="look" class="block">
+    <p class="num">( 03 )</p>
+    <h2>Как выглядит</h2>
+    <p class="sub">Главная, поиск, паутина, модули, каталог, «Проверь себя», мониторинг, история, статистика, отчёты, инструменты, профиль, плагины, Pro, база и кэш, проверка связи, настройки. Стеклянные панели, плавные анимации, темы и шрифты на выбор.</p>
+
+    <figure>
+      <img src="img/home.png" alt="Главная страница приложения" loading="lazy" />
+      <figcaption>Главная: новости версии, быстрый переход к поиску, стеклянная боковая панель.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="img/web.png" alt="Паутина: дерево из 4300+ сервисов и панель сведений" loading="lazy" />
+      <figcaption>Паутина: 4300+ сервисов деревом. Клик по сервису — панель «для чего, что вводить, что получишь, как искать»; её можно двигать и менять размер.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="img/pro.png" alt="Страница Pro" loading="lazy" />
+      <figcaption>Pro: подробный режим модулей, полная паутина, мониторинг без лимита и оформление. Всё остальное — бесплатно.</figcaption>
+    </figure>
+  </section>
+
+  
+  <section id="limits" class="block">
+    <p class="num">( 04 )</p>
+    <h2>Чего в приложении нет</h2>
+    <p class="sub">Это сознательные решения, а не недоработки.</p>
+
+    <div class="two">
+      <article>
+        <h3>Нет поиска людей по персональным данным</h3>
+        <p>В приложении нет пробива по ФИО, телефону и адресу, нет баз утечек и распознавания лиц.
+        Прошлая версия это умела — функции удалены вместе с базой персональных данных,
+        которая лежала в установщике.</p>
+      </article>
+      <article>
+        <h3>Нет сбора ваших запросов</h3>
+        <p>История, настройки и кэш хранятся только на вашем компьютере. Приложение не отправляет
+        нам ни запросы, ни их результаты: нечего терять и нечего выдавать по запросу. На сервер уходит
+        только профиль — ник, уровень, оформление — и сведения о подписке Pro.</p>
+      </article>
+      <article>
+        <h3>Нет обязательной подписки</h3>
+        <p>Все модули, проверка ника и базовая паутина бесплатны. Pro — по желанию: подробный режим модулей,
+        полная паутина, мониторинг без лимита и оформление. Ключи API не нужны, все источники публичные.</p>
+      </article>
+      <article>
+        <h3>Нет скрытых действий</h3>
+        <p>Приложение обращается только к источникам, которые указаны в модуле, и показывает,
+        какой источник что ответил. Страница «Проверка связи» показывает доступность каждого.</p>
+      </article>
+    </div>
+
+    <p class="warn">
+      Инструменты предназначены для проверки своей инфраструктуры, расследований и исследований
+      безопасности. Сканирование чужих систем без разрешения владельца и слежка за людьми
+      запрещены законом. Ответственность за использование несёт пользователь.
+    </p>
+  </section>
+
+  
+  <section id="install" class="block">
+    <p class="num">( 05 )</p>
+    <h2>Установка</h2>
+    <p class="sub">Один файл для всего компьютера. Установщик запросит права администратора и сам догрузит нужный компонент Windows.</p>
+
+    <div class="dl">
+      <div class="dl-main">
+        <p class="kicker">REVENGE OSINT 2.7 · ВЫБЕРИТЕ СИСТЕМУ</p>
+        <div class="platforms">
+          <a class="plat" href="#" data-os="windows"><b>Windows</b><span>10 и 11 · установщик .exe</span></a>
+          <a class="plat" href="#" data-os="linux-deb"><b>Linux</b><span>Ubuntu, Debian · пакет .deb</span></a>
+          <a class="plat" href="#" data-os="linux-appimage"><b>Linux</b><span>любой дистрибутив · .AppImage</span></a>
+          <a class="plat" href="#" data-os="android"><b>Android</b><span>8.0 и новее · файл .apk</span></a>
+        </div>
+        <div class="row">
+          <a class="btn ghost" href="#" data-dl-yandex hidden>Яндекс Диск</a>
+          <a class="btn ghost" href="#" data-dl-gdrive hidden>Google Drive</a>
+          <a class="btn ghost" href="#" data-dl-tg hidden>Telegram</a>
+          <a class="btn ghost" href="#" data-dl-mirror>Все версии</a>
+        </div>
+        <p class="note">Прямая загрузка с GitHub. Приложение дальше обновляется само.</p>
+      </div>
+      <ul class="req">
+        <li><b>Система</b><span>Windows 10/11 64-бит, Linux x64, Android 8+ (arm64)</span></li>
+        <li><b>Место</b><span>около 15 МБ после установки</span></li>
+        <li><b>Зависимости</b><span>нет: Python не нужен, WebView2 установщик догрузит сам</span></li>
+        <li><b>Интернет</b><span>нужен для запросов к источникам</span></li>
+      </ul>
+    </div>
+
+    <ol class="steps">
+      <li><b>Скачайте</b><span>файл «RevengeOSINT_x64-setup.exe»</span></li>
+      <li><b>Разрешите установку</b><span>Windows запросит права администратора: программа ставится для всего компьютера</span></li>
+      <li><b>Выберите язык</b><span>русский или английский</span></li>
+      <li><b>Готово</b><span>ярлык появится в меню «Пуск»</span></li>
+    </ol>
+  </section>
+
+  
+  <section id="cli" class="block">
+    <p class="num">( 06 )</p>
+    <h2>Консольная версия</h2>
+    <p class="sub">Тот же набор модулей без окна — удобно для скриптов и отчётов.</p>
+
+    <div class="term">
+      <div class="term-top"><span></span><span></span><span></span>revenge.exe</div>
+      <pre><code><span class="c">&gt;</span> revenge --list                    <span class="g"># список модулей</span>
+<span class="c">&gt;</span> revenge dns example.com           <span class="g"># запуск модуля</span>
+<span class="c">&gt;</span> revenge --json ssl github.com     <span class="g"># вывод в JSON</span>
+<span class="c">&gt;</span> revenge --no-cache whois ya.ru    <span class="g"># без кэша</span>
+<span class="c">&gt;</span> revenge --info                    <span class="g"># версия базы и размер кэша</span>
+<span class="c">&gt;</span> revenge --cache-clear             <span class="g"># очистить кэш</span>
+<span class="c">&gt;</span> revenge --deep dns example.com    <span class="g"># подробный режим (Pro)</span>
+<span class="c">&gt;</span> revenge plugin-check my.rvp.json  <span class="g"># проверить свой плагин</span></code></pre>
+    </div>
+  </section>
+
+  
+  <section id="faq" class="block">
+    <p class="num">( 07 )</p>
+    <h2>Частые вопросы</h2>
+
+    <div class="faq">
+      <details>
+        <summary>Почему антивирус ругается на установщик?</summary>
+        <p>У установщика нет подписи издателя: сертификат стоит денег и выдаётся организациям.
+        Windows предупреждает о любой программе без подписи. Файл можно проверить на VirusTotal
+        перед запуском.</p>
+      </details>
+      <details>
+        <summary>Данные правда никуда не уходят?</summary>
+        <p>Да. Запросы идут напрямую от вашего компьютера к публичным источникам: DNS, RDAP,
+        crt.sh, OpenStreetMap и другим. У нас нет сервера, который принимал бы ваши запросы.
+        История и кэш лежат в папке приложения на вашем диске. На сервер аккаунтов уходит только
+        профиль (ник, уровень, оформление) и статус Pro.</p>
+      </details>
+      <details>
+        <summary>Можно ли найти человека по имени или телефону?</summary>
+        <p>Нет. Таких функций в приложении нет и не будет: это нарушение закона о персональных
+        данных. Приложение работает с инфраструктурой — домены, сети, сертификаты, компании.</p>
+      </details>
+      <details>
+        <summary>Что такое «проверка ника на 2638 площадках»?</summary>
+        <p>Приложение проверяет, занят ли ник на 2638 сайтах. Каждый сайт дополнительно
+        проверяется случайным несуществующим ником: если ответ такой же, совпадение
+        отбрасывается. Так отсеиваются ложные срабатывания.</p>
+      </details>
+      <details>
+        <summary>Как обновляется база сервисов?</summary>
+        <p>Список площадок и каталог вшиты в приложение и работают сразу. На странице
+        «База и кэш» есть кнопка проверки обновления: приложение скачивает новую версию
+        справочников, если она есть. В обновлении только справочники.</p>
+      </details>
+      <details>
+        <summary>Для каких систем есть приложение?</summary>
+        <p>Windows 10 и 11, Linux (.deb и .AppImage) и Android 8+. Версии для macOS пока нет:
+        ядро на Rust от системы не зависит, так что она возможна.</p>
+      </details>
+      <details>
+        <summary>Что даёт Pro и обязательно ли его покупать?</summary>
+        <p>Не обязательно: все модули работают бесплатно. Pro добавляет подробный режим модулей
+        (в 3–5 раз больше сведений), полную паутину и все площадки, мониторинг без лимита
+        и оформление профиля. Если передумали — <a href="refund.html">возврат в течение 14 дней</a>.</p>
+      </details>
+      <details>
+        <summary>Можно ли сделать свой модуль?</summary>
+        <p>Да, через плагины: модули к публичным API, площадки для проверки ника, темы и ветки
+        паутины. Плагин — это JSON-файл без исполняемого кода, так что он не может навредить
+        компьютеру. <a href="plugins.html#guide">Гайд</a>, <a href="plugins.html#ai">промт для ИИ</a>
+        и каталог плагинов — на странице <a href="plugins.html">«Плагины»</a>.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="foot-main">
+    <div>
+      <p class="brand-foot">REVENGE<b>OSINT</b></p>
+      <p class="note">Разведка по открытым источникам. Версия 2.7, декабрь 2026.</p>
+    </div>
+    <nav class="foot-nav">
+      <a href="https://t.me/revenge_osint" target="_blank" rel="noopener">Telegram-канал</a>
+      <a href="https://github.com/squidvardwar118/revenge-osint" target="_blank" rel="noopener">GitHub</a>
+      <a href="#install">Скачать</a>
+      <a href="#limits">Принципы</a>
+      <a href="#faq">Вопросы</a>
+      <a href="plugins.html">Плагины</a>
+      <a href="terms.html">Условия</a>
+      <a href="refund.html">Возврат</a>
+      <a href="privacy.html">Конфиденциальность</a>
+    </nav>
+  </div>
+  <p class="disclaimer">
+    Приложение использует только открытые источники. Пользователь отвечает за законность
+    своих действий: сканирование чужих систем без разрешения владельца и слежка за людьми запрещены.
+  </p>
+</footer>
+
+<script src="app.js?v=230"></script>
+<script type="module">
+  // Вошедший видит «ПРОФИЛЬ» вместо «ВОЙТИ»
+  import { currentSession } from "./auth.js";
+  import { onlineCount } from "./profile.js";
+
+  // Сколько людей сейчас в приложении (только число, обновляется раз в минуту)
+  const showOnline = async () => {
+    const n = await onlineCount();
+    const box = document.getElementById("online");
+    if (n == null || !box) return;
+    box.querySelector("b").textContent = n;
+    box.hidden = false;
+  };
+  showOnline();
+  setInterval(showOnline, 60e3);
+  currentSession().then((s) => {
+    const pill = document.getElementById("acc-pill");
+    if (s && pill) pill.textContent = "ПРОФИЛЬ";
+  });
+
+  // Те же руки, что на главной приложения: за первым экраном
+  import { Hands } from "./hands.js?v=235";
+  const cv = document.getElementById("hands");
+  if (cv) {
+    const hands = new Hands(cv, { share: 0.5, max: 99999, hcap: 99, tip: 0.4, thin: 0.8, logo: "img/logo.png" });
+    hands.setAnim(document.documentElement.dataset.motion !== "off");
+    hands.start();
+  }
+</script>
+</body>
+</html>

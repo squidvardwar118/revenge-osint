@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Плагины — Revenge OSINT</title>
+<meta name="description" content="Плагины Revenge OSINT: каталог модулей, площадок, тем и веток паутины, загрузка своего плагина с проверкой, руководство для авторов и готовый промт для ИИ." />
+<link rel="icon" href="img/logo.png" />
+<link rel="stylesheet" href="style.css?v=260" />
+<style>
+  /* Хаб плагинов: вкладки, карточки, отчёт проверки */
+  .hub { max-width: var(--max); margin: 0 auto; padding: 48px max(20px, env(safe-area-inset-left, 0px)) 80px; }
+  .hub-head h1 { margin: 0 0 8px; font-size: 34px; font-weight: 600; }
+  .hub-head p { margin: 0; color: var(--dim); max-width: 70ch; }
+  .hub-tabs { position: sticky; top: 67px; z-index: 5; display: flex; gap: 6px; margin: 28px 0 26px; padding: 5px; overflow-x: auto;
+    border: 1px solid var(--line); border-radius: 14px; background: #000000e6; backdrop-filter: blur(10px); scrollbar-width: none; }
+  .hub-tabs::-webkit-scrollbar { display: none; }
+  .hub-tabs a { flex: 0 0 auto; padding: 9px 18px; border: 1px solid transparent; line-height: 1.3; border-radius: 10px; color: var(--dim); font-size: 14px; white-space: nowrap; transition: color .2s var(--ease), background .2s var(--ease); }
+  .hub-tabs a:hover { color: var(--text); }
+  .hub-tabs a.on { background: var(--text); color: #000; }
+  .hub-tabs a.ai-tab { margin-left: auto; border: 1px dashed var(--line-2); }
+  .hub-tabs a.ai-tab.on { border-color: var(--text); }
+  .count { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 99px; background: #ff4d57; color: #fff; font-size: 11.5px; text-align: center; }
+  .hub h2 { margin: 0 0 12px; font-size: 20px; font-weight: 600; }
+
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .bar .grow { flex: 1 1 240px; }
+  .inp { width: 100%; padding: 11px 14px; border: 1px solid var(--line-2); border-radius: 11px; background: #000; color: var(--text); font: inherit; font-size: 14.5px; }
+  .inp:focus { outline: none; border-color: var(--text); }
+  textarea.inp { min-height: 140px; resize: vertical; font-family: var(--mono); font-size: 12.5px; line-height: 1.5; }
+  .b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border: 1px solid var(--text); border-radius: 999px;
+    background: var(--text); color: #000; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: opacity .2s var(--ease), border-color .2s var(--ease); }
+  .b:hover { opacity: .88; }
+  .b:disabled { opacity: .4; cursor: default; }
+  .b.ghost { background: transparent; color: var(--text); border-color: var(--line-2); font-weight: 400; }
+  .b.ghost:hover { border-color: var(--text); opacity: 1; }
+  .b.danger { color: #ff8a8a; border-color: #ff8a8a55; }
+  .b.danger:hover { border-color: #ff8a8a; }
+  .hint { margin: 0 0 18px; padding: 12px 14px; border: 1px dashed var(--line-2); border-radius: 12px; color: var(--dim); font-size: 13.5px; }
+  .hint b { color: var(--text); font-weight: 500; }
+  .state { margin: 6px 0 14px; color: var(--muted); font-size: 13.5px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .cards.wide { grid-template-columns: 1fr; }
+  .card, .box { padding: 20px 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); min-width: 0; }
+  .card h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .card h3 small { margin-left: 4px; color: var(--dim); font-weight: 400; font-size: 13px; }
+  .meta { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+  .desc { margin: 0 0 12px; color: #cfcfd4; font-size: 14px; overflow-wrap: anywhere; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tag { padding: 3px 10px; border: 1px solid var(--line-2); border-radius: 99px; color: var(--dim); font-size: 12px; }
+  .tag.pending { color: #ffc94d; border-color: #ffc94d55; }
+  .tag.approved { color: #9be39b; border-color: #9be39b55; }
+  .tag.rejected { color: #ff8a8a; border-color: #ff8a8a55; }
+  .tag.new { color: #4da3ff; border-color: #4da3ff55; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .msg { min-height: 0; margin: 10px 0 0; font-size: 13.5px; }
+  .msg:empty { display: none; }
+  .msg.bad { color: #ff8a8a; }
+  .msg.ok { color: #9be39b; }
+  .small { color: var(--dim); font-size: 12.5px; }
+  .mono { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+
+  .comp { margin: 4px 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #000; font-size: 13.5px; }
+  .comp h4 { margin: 10px 0 6px; font-size: 13px; color: var(--text); font-weight: 600; }
+  .comp h4:first-child { margin-top: 0; }
+  .comp ul { margin: 0; padding-left: 18px; }
+  .comp li, .comp p { margin: 0 0 4px; color: #cfcfd4; overflow-wrap: anywhere; }
+  .comp a { text-decoration: underline; }
+  .comp .tree { max-height: 360px; overflow: auto; margin: 6px 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 12.5px; }
+  .comp .tree ul { padding-left: 14px; list-style: none; }
+  .comp .tree > ul { padding-left: 0; }
+  .comp .tree summary { cursor: pointer; }
+  .comp .tk { color: var(--dim); font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .comp .tv { white-space: pre-wrap; }
+  .comp .tv.number, .comp .tv.boolean { font-family: ui-monospace, Consolas, monospace; }
+  .comp .tv.null { color: var(--dim); font-style: italic; }
+  .theme { display: inline-flex; align-items: center; gap: 4px; margin: 0 10px 6px 0; }
+  .theme i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line-2); }
+
+  .up-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+  .drop { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 34px 18px; border: 1.5px dashed var(--line-2); border-radius: 14px; text-align: center; color: var(--dim); transition: border-color .2s var(--ease), background .2s var(--ease); }
+  .drop.over { border-color: var(--text); background: #ffffff08; }
+  .drop b { color: var(--text); font-weight: 500; }
+  .paste { margin-top: 12px; }
+  .paste summary { cursor: pointer; color: var(--dim); font-size: 13.5px; }
+  .paste textarea { margin-top: 10px; }
+  .report { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: #000; }
+  .report.ok { border-color: #9be39b55; }
+  .report.bad { border-color: #ff8a8a66; }
+  .report > b { display: block; margin-bottom: 4px; }
+  .report.ok > b { color: #9be39b; }
+  .report.bad > b { color: #ff8a8a; }
+  .report ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+  .report li { margin-bottom: 4px; overflow-wrap: anywhere; }
+  .errs li { color: #ffb4b4; }
+  .warns li { color: #ffd98a; }
+  .report details { margin-top: 8px; }
+  .report summary { cursor: pointer; color: #ffd98a; font-size: 13px; }
+  .report .comp { margin-top: 12px; }
+  .rules ul { margin: 8px 0 14px; padding-left: 18px; color: #cfcfd4; font-size: 14px; }
+  .rules li { margin-bottom: 5px; }
+  .rules p { margin: 0 0 8px; color: var(--dim); font-size: 13.5px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 16px; color: #cfcfd4; font-size: 14px; line-height: 1.5; cursor: pointer; }
+  .check input { margin-top: 4px; flex: 0 0 auto; }
+  .mine { margin-top: 26px; }
+  .note-mod { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid #ff8a8a; background: #ff8a8a0d; color: #ffd0d0; font-size: 13.5px; overflow-wrap: anywhere; }
+
+  .mod-sec { margin: 12px 0; }
+  .mod-sec > h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .mod-sec ul { margin: 0; padding-left: 18px; font-size: 13px; color: #cfcfd4; }
+  .mod-sec li { margin-bottom: 3px; overflow-wrap: anywhere; }
+  .urls { max-height: 260px; overflow: auto; padding: 10px 12px 10px 28px !important; border: 1px solid var(--line); border-radius: 10px; background: #000; }
+  .urls a { text-decoration: underline; }
+  .urls .where { color: var(--muted); margin-right: 6px; font-family: var(--sans); }
+  pre.json { max-height: 420px; overflow: auto; margin: 8px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #000;
+    font-family: var(--mono); font-size: 12px; line-height: 1.5; color: #e8e8ec; white-space: pre; }
+  .mod-note { margin-top: 12px; }
+
+  /* Руководство */
+  .doc { max-width: 860px; line-height: 1.7; }
+  .doc h1 { font-size: 30px; font-weight: 600; margin-top: 0; }
+  .doc h2 { margin-top: 44px; font-size: 22px; scroll-margin-top: 140px; }
+  .doc h3 { margin-top: 28px; font-size: 17px; scroll-margin-top: 140px; }
+  .doc p, .doc li, .doc td, .doc th { color: #cfcfd4; font-size: 15px; }
+  .doc a { text-decoration: underline; }
+  .doc hr { border: 0; border-top: 1px solid rgba(255,255,255,.12); margin: 36px 0; }
+  .doc code { font-family: var(--mono); font-size: 13px; background: rgba(255,255,255,.07); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+  .doc pre { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 16px 18px; overflow-x: auto; line-height: 1.55; }
+  .doc pre code { background: none; padding: 0; font-size: 13px; color: #e8e8ec; overflow-wrap: normal; }
+  .doc .tbl { overflow-x: auto; margin: 16px 0; }
+  .doc table { border-collapse: collapse; width: 100%; }
+  .doc th, .doc td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .doc th { color: #fff; font-weight: 600; white-space: nowrap; }
+  .doc .ai-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 18px 0 12px; }
+  .doc .ai-bar .small { font-size: 13.5px; }
+  .doc pre.ai-prompt { max-height: 520px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 12.5px; color: #e8e8ec; }
+
+  @media (max-width: 980px) {
+    .top .ghost-pill { margin-left: auto; }
+  }
+  @media (max-width: 860px) {
+    .up-grid { grid-template-columns: 1fr; }
+    .cards { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .hub { padding-top: 30px; }
+    .hub-head h1 { font-size: 27px; }
+    .hub-tabs { top: 59px; margin: 20px -6px 20px; }
+    .hub-tabs a { padding: 9px 13px; font-size: 13.5px; }
+    .hub-tabs a.ai-tab { margin-left: 0; }
+    .top .pill:not(.ghost-pill) { display: none; }
+    .card, .box { padding: 16px; }
+    .acts .b { flex: 1 1 auto; }
+    .doc h2, .doc h3 { scroll-margin-top: 130px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="30" height="30" /><span>REVENGE<b>OSINT</b></span></a>
+  <nav>
+    <a href="index.html">ГЛАВНАЯ</a>
+    <a href="plugins.html" class="live" aria-current="page">ПЛАГИНЫ</a>
+  </nav>
+  <a class="pill ghost-pill" href="account.html?next=plugins" id="acc-pill">ВОЙТИ</a>
+  <a class="pill" href="index.html#install">СКАЧАТЬ</a>
+</header>
+
+<main class="hub">
+  <div class="hub-head">
+    <h1>Плагины</h1>
+    <p>Модули поиска, площадки для ников, темы, ветки паутины, подборки ссылок, готовые сценарии и «Другое» от сообщества. Плагин — это файл-описание без программного кода: приложение само делает запросы по строгим правилам безопасности.</p>
+  </div>
+
+  <nav class="hub-tabs" aria-label="Разделы">
+    <a href="#catalog" data-tab="catalog">Каталог</a>
+    <a href="#upload" data-tab="upload">Загрузить</a>
+    <a href="#moderation" data-tab="moderation" id="tab-moderation" hidden>Модерация<span class="count" id="mod-count" hidden></span></a>
+    <a href="#guide" data-tab="guide">Гайд</a>
+    <a href="#ai" data-tab="ai" class="ai-tab">Промт для ИИ</a>
+  </nav>
+
+  
+  <section data-panel="catalog" aria-label="Каталог">
+    <div class="bar">
+      <input type="search" class="inp grow" id="cat-q" placeholder="Поиск: название, автор, id, описание" aria-label="Поиск плагина" />
+      <select class="inp" id="cat-kind" aria-label="Тип плагина" style="width:auto">
+        <option value="">Все типы</option>
+        <option value="modules">Модули</option>
+        <option value="sites">Площадки для ников</option>
+        <option value="themes">Темы</option>
+        <option value="web">Ветки паутины</option>
+        <option value="links">Ссылки</option>
+        <option value="presets">Сценарии</option>
+        <option value="other">Другое</option>
+      </select>
+      <button type="button" class="b ghost" id="cat-reload">Обновить</button>
+    </div>
+    <p class="hint"><b>Как установить:</b> скачайте файл и откройте приложение → «Плагины» → «Загрузить» → «Выбрать файл…». Или найдите этот плагин в каталоге приложения: там он ставится и обновляется одной кнопкой.</p>
+    <p class="state" id="cat-state">Загружаем каталог…</p>
+    <div class="cards" id="cat-list"></div>
+  </section>
+
+  
+  <section data-panel="upload" aria-label="Загрузить" hidden>
+    <div class="up-grid">
+      <div class="box">
+        <h2>Файл плагина</h2>
+        <div class="drop" id="drop">
+          <b>Перетащите сюда файл *.rvp.json</b>
+          <span>или</span>
+          <button type="button" class="b" id="pick">Выбрать файл…</button>
+          <input type="file" id="file" accept=".json,application/json" hidden />
+          <span class="small">Файл сразу проверяется прямо в браузере и никуда не отправляется, пока вы не нажмёте «Отправить на проверку».</span>
+        </div>
+        <details class="paste">
+          <summary>Или вставьте текст файла (например, ответ ИИ)</summary>
+          <textarea class="inp" id="paste" spellcheck="false" placeholder='{ "format": 1, "id": "…", … }'></textarea>
+        </details>
+        <div id="report"></div>
+      </div>
+      <aside class="box rules">
+        <h2>Правила каталога</h2>
+        <p>Каталог — для открытых источников и безобидных удобств. После проверки модератором плагин увидят все пользователи сайта и приложения.</p>
+        <p><b>Не принимаются:</b></p>
+        <ul id="forbidden"></ul>
+        <p>Запросы — только к открытым источникам: нельзя обходить платный доступ, авторизацию и ограничения сервисов. Описание должно честно соответствовать содержимому, а чужие плагины можно публиковать только с разрешения автора.</p>
+        <p>Новая версия того же плагина тоже проходит проверку; пока она ждёт, в каталоге остаётся прежняя.</p>
+      </aside>
+    </div>
+
+    <div class="box">
+      <h2>Отправить в каталог</h2>
+      <div id="send-login" hidden>
+        <p class="small" style="margin:0 0 14px">Публиковать могут только вошедшие пользователи. Проверить файл можно и без входа.</p>
+        <a class="b" href="account.html?next=upload">Войти или зарегистрироваться</a>
+      </div>
+      <div id="send-form" hidden>
+        <label class="check"><input type="checkbox" id="agree" /> <span>Я автор плагина или имею право его публиковать, плагин соответствует правилам каталога, а запросы идут только к открытым источникам.</span></label>
+        <button type="button" class="b" id="send" disabled>Отправить на проверку</button>
+        <p class="small" id="send-hint" style="margin:10px 0 0"></p>
+        <p class="msg" id="send-msg" role="status"></p>
+      </div>
+    </div>
+
+    <div class="mine" id="mine-box" hidden>
+      <div class="bar"><h2 style="margin:0">Мои плагины</h2><button type="button" class="b ghost" id="mine-reload">Обновить</button></div>
+      <p class="state" id="mine-state"></p>
+      <div class="cards wide" id="mine-list"></div>
+    </div>
+  </section>
+
+  
+  <section data-panel="moderation" aria-label="Модерация" hidden>
+    <div class="bar">
+      <span class="state grow" id="mod-state" style="margin:0">Проверяем доступ…</span>
+      <button type="button" class="b ghost" id="mod-reload" hidden>Обновить</button>
+    </div>
+    <p class="hint" id="mod-hint" hidden>Одобренный плагин сразу появляется в каталоге сайта и приложения: они читают одну таблицу. При отказе комментарий обязателен — автор увидит его у себя.</p>
+    <div class="cards wide" id="mod-list"></div>
+  </section>
+
+  
+  <section data-panel="guide" aria-label="Гайд" id="p-guide" hidden>
+    <article class="doc">
+
+<p>Плагин — это один небольшой текстовый файл <code>*.rvp.json</code>. Он <b>описывает</b>, что добавить в приложение: свой модуль поиска, список площадок для проверки ников, цветовую тему, ветки каталога-паутины, подборку полезных ссылок, готовые сценарии поиска или что угодно ещё в виде данных (заметки, словари, списки). Программного кода в плагине нет, поэтому он не может ничего запустить на вашем компьютере: приложение само читает описание и само делает запросы по строгим правилам безопасности.</p>
+<p>Плагины бесплатны: создавать, ставить и публиковать их может любой пользователь, Pro не нужен. Готовые примеры можно <a href="#primery">скачать ниже</a>.</p>
+<p>Содержание: <a href="#что-можно-добавить">что можно добавить</a> · <a href="#свой-модуль-за-5-минут">модуль за 5 минут</a> · <a href="#ручное-создание-шаг-за-шагом">ручное создание шаг за шагом</a> · <a href="#справочник-полей">справочник полей</a> · <a href="#как-работают-items-и-map">как работают items и map</a> · <a href="#проверка-файла">проверка файла</a> · <a href="#установка-из-файла">установка</a> · <a href="#публикация-в-каталог">публикация</a> · <a href="#обновление-версии">обновление</a> · <a href="#правила-каталога">правила</a> · <a href="#что-приложение-делает-за-вас">безопасность</a> · <a href="#частые-ошибки">частые ошибки</a> · <a href="#ai">промт для ИИ</a></p>
+<hr />
+<h2 id="primery">Примеры для скачивания</h2>
+<p>Каждый файл проходит <code>revenge plugin-check</code>. Скачайте, откройте в приложении («Плагины» → «Загрузить») и поменяйте под себя.</p>
+<div class="tbl"><table><thead><tr><th>Файл</th><th>Что показывает</th></tr></thead><tbody>
+<tr><td><a href="plugins/example.module.rvp.json" download><code>example.module.rvp.json</code></a></td><td><b>Модули.</b> Два модуля: поиск репозиториев GitHub и данные домена из RDAP (два запроса).</td></tr>
+<tr><td><a href="plugins/example.sites.rvp.json" download><code>example.sites.rvp.json</code></a></td><td><b>Площадки для ников.</b> GitHub, Codeberg и DEV Community с проверкой по коду ответа.</td></tr>
+<tr><td><a href="plugins/example.theme.rvp.json" download><code>example.theme.rvp.json</code></a></td><td><b>Темы.</b> Тёмная «Океан» и светлая «Песок».</td></tr>
+<tr><td><a href="plugins/example.web.rvp.json" download><code>example.web.rvp.json</code></a></td><td><b>Ветки паутины.</b> Веб-архивы и открытые карты.</td></tr>
+<tr><td><a href="plugins/example.pack.rvp.json" download><code>example.pack.rvp.json</code></a></td><td><b>Комбинированный пакет.</b> Модуль, площадка, тема и ветка паутины в одном файле.</td></tr>
+<tr><td><a href="plugins/example.other.rvp.json" download><code>example.other.rvp.json</code></a></td><td><b>Ссылки, сценарии и «Другое».</b> Подборка сайтов, готовые сценарии со встроенными модулями и заметки с чек-листом.</td></tr>
+</tbody></table></div>
+<hr />
+<h2 id="что-можно-добавить">Что можно добавить</h2>
+<p>В поле <code>contributes</code> файла перечисляются типы того, что добавляет плагин. В одном файле может быть любая комбинация.</p>
+<div class="tbl"><table><thead><tr><th>Тип</th><th>Что делает</th><th>Где появляется</th></tr></thead><tbody><tr><td><code>modules</code></td><td>Модуль: пользователь вводит запрос, приложение делает до 3 запросов к открытому API и показывает найденное</td><td>Раздел «Модули», группа «Плагины»</td></tr><tr><td><code>sites</code></td><td>Площадки для проверки ника: по шаблону адреса приложение смотрит, есть ли такой профиль</td><td>Проверка ников вместе со встроенными площадками</td></tr><tr><td><code>themes</code></td><td>Цветовая тема: набор цветов для интерфейса</td><td>Настройки, выбор темы</td></tr><tr><td><code>web</code></td><td>Ветки паутины: сайты с описанием «что даёт, что вводить, как пользоваться»</td><td>Дерево паутины, узел «Плагины»</td></tr><tr><td><code>links</code></td><td>Подборка ссылок: полезные сайты и сервисы с описанием и категорией</td><td>Состав плагина и паутина: «Плагины › имя плагина › Ссылки»</td></tr><tr><td><code>presets</code></td><td>Сценарии: готовый поиск «модуль + запрос», запускается одной кнопкой</td><td>Состав плагина, кнопка «Запустить»</td></tr><tr><td><code>other</code></td><td>«Другое»: любые данные JSON до 64 КБ — заметки, словари, чек-листы, шаблоны</td><td>Состав плагина: просмотр в виде дерева, «Скопировать», «Сохранить как файл»</td></tr></tbody></table></div>
+<p><b>Никакого исполняемого кода — ни в одном типе.</b> Даже в «Другом» приложение только показывает данные: не запускает их, не подставляет в страницы как HTML и не отправляет никуда.</p>
+<p>Неизвестные типы в <code>contributes</code> приложение не выбрасывает: показывает их в «Другом» как данные и пишет предупреждение. Так формат можно будет расширять, а старые версии приложения не сломаются.</p>
+<p>В каталоге есть фильтр по типу: модули, площадки, темы, паутина, ссылки, сценарии, другое. Плагин с несколькими типами виден под каждым из них; в «другое» попадают плагины с разделом <code>other</code> или с неизвестными разделами.</p>
+<hr />
+<h2 id="свой-модуль-за-5-минут">Свой модуль за 5 минут</h2>
+<p>Сделаем модуль, который ищет открытые репозитории на GitHub. Ключ API не нужен: у GitHub есть публичный адрес поиска <code>https://api.github.com/search/repositories?q=слово</code>.</p>
+<p><b>Шаг 1. Посмотрите, что отвечает API.</b> Откройте в браузере <code>https://api.github.com/search/repositories?q=osint&amp;per_page=2</code>. Ответ — JSON такого вида (сокращено):</p>
+<pre><code>{
+  "total_count": 35488,
+  "items": [
+    { "full_name": "jivoi/awesome-osint", "html_url": "https://github.com/jivoi/awesome-osint",
+      "description": "A curated list of amazingly awesome OSINT", "stargazers_count": 25000 }
+  ]
+}</code></pre>
+<p>Нужный список лежит в поле <code>items</code>. Каждый его элемент — один результат. Из элемента возьмём название (<code>full_name</code>), описание, звёзды и ссылку.</p>
+<p><b>Шаг 2. Создайте файл</b> <code>my.repos.rvp.json</code> (кодировка UTF-8):</p>
+<pre><code>{
+  "format": 1,
+  "id": "vasya.repos",
+  "name": "Репозитории GitHub",
+  "version": "1.0.0",
+  "author": "vasya",
+  "description": "Ищет открытые репозитории на GitHub по слову.",
+  "license": "MIT",
+  "contributes": {
+    "modules": [
+      {
+        "key": "repos",
+        "title": "Репозитории GitHub",
+        "description": "Поиск открытых репозиториев по слову.",
+        "category": "Код",
+        "input": "text",
+        "placeholder": "например: osint",
+        "requests": [
+          {
+            "url": "https://api.github.com/search/repositories?q={query}&amp;per_page=10",
+            "accept": "json",
+            "items": "items[*]",
+            "map": {
+              "source": "{full_name}",
+              "info": "★ {stargazers_count} · {description}",
+              "url": "{html_url}"
+            },
+            "kind": "data",
+            "limit": 10
+          }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+<p>Что здесь что:</p>
+<ul><li><code>{query}</code> в адресе — то, что пользователь ввёл в модуле. Приложение само закодирует его для адреса, так что пробелы и кириллица не сломают запрос.</li><li><code>items: "items[*]"</code> — «возьми поле <code>items</code> и пройди по каждому элементу массива».</li><li><code>map</code> — как из элемента сделать строку результата: <code>source</code> — заголовок, <code>info</code> — подпись, <code>url</code> — ссылка. В фигурных скобках — поля элемента.</li><li><code>limit: 10</code> — показать не больше 10 результатов.</li></ul>
+<p>Тот же модуль, уже проверенный, лежит в <a href="plugins/example.module.rvp.json"><code>example.module.rvp.json</code></a> (там ещё второй модуль — домен через RDAP).</p>
+<p><b>Шаг 3. Проверьте файл:</b></p>
+<pre><code>revenge plugin-check my.repos.rvp.json</code></pre>
+<p>Ожидаемый вывод:</p>
+<pre><code>vasya.repos 1.0.0 от vasya · модулей 1 · площадок 0 · тем 0 · веток 0 (сайтов 0)
+✓ ошибок нет, предупреждений: 0</code></pre>
+<p><b>Шаг 4. Установите</b> в приложении: «Плагины» → «Загрузить» → «Выбрать файл…» → «Установить себе». Модуль появится в «Модулях» в группе «Плагины». Введите <code>osint</code> и запустите.</p>
+<p>Готово. Если захотите поделиться — см. <a href="#публикация-в-каталог">публикацию в каталог</a>.</p>
+<hr />
+<h2 id="ручное-создание-шаг-за-шагом">Ручное создание шаг за шагом</h2>
+<p>Подробный путь от пустого файла до плагина в каталоге. Понадобятся только браузер и текстовый редактор. Блокнот подойдёт, но удобнее бесплатный <a href="https://code.visualstudio.com/" target="_blank" rel="noopener noreferrer">VS Code</a>: он подсвечивает ошибки JSON.</p>
+<h3 id="шаг-1-создайте-файл">Шаг 1. Создайте файл</h3>
+<ol><li>Откройте редактор и создайте новый файл.</li><li>Сохраните его с именем вида <code>vasya.github-user.rvp.json</code>. Окончание <code>.rvp.json</code> обязательно.</li><li>Кодировка — UTF-8. В Блокноте: «Сохранить как» → внизу «Кодировка: UTF-8». В VS Code UTF-8 стоит по умолчанию.</li></ol>
+<p>В Блокноте следите, чтобы файл не сохранился как <code>….rvp.json.txt</code>: в окне сохранения выберите «Тип файла: Все файлы».</p>
+<h3 id="шаг-2-скелет">Шаг 2. Скелет</h3>
+<p>Вставьте в файл обязательную «шапку». Она одинакова для любого плагина:</p>
+<pre><code>{
+  "format": 1,
+  "id": "vasya.github-user",
+  "name": "Профиль GitHub",
+  "version": "1.0.0",
+  "author": "vasya",
+  "description": "Показывает открытые данные профиля GitHub по нику.",
+  "license": "MIT",
+  "contributes": {
+  }
+}</code></pre>
+<ul><li><code>format</code> — всегда <code>1</code>.</li><li><code>id</code> — уникальное имя: строчные латинские буквы, цифры, точка, дефис. Начните со своего ника, чтобы не совпасть с чужим плагином.</li><li><code>version</code> — для первой версии <code>1.0.0</code>; при каждом обновлении увеличивайте.</li><li><code>license</code> — на каких условиях другие могут пользоваться файлом. Если не знаете, что выбрать, пишите <code>MIT</code>.</li><li><code>contributes</code> — пока пустой; на следующих шагах добавим в него модуль.</li></ul>
+<h3 id="шаг-3-найдите-публичный-api-без-ключа">Шаг 3. Найдите публичный API без ключа</h3>
+<p>Модулю нужен адрес, который отдаёт данные при обычном открытии в браузере. Признаки подходящего API:</p>
+<ul><li>адрес начинается с <code>https://</code>;</li><li>открывается в браузере без входа в аккаунт и без ключа (<code>api_key</code>, <code>token</code>) в адресе;</li><li>в документации нет требования передавать заголовки (<code>Authorization</code>, <code>X-Api-Key</code>): плагин не умеет их отправлять;</li><li>ответ — JSON (текст с фигурными и квадратными скобками) или обычный текст.</li></ul>
+<p>Где искать: в документации сервисов (разделы API, REST API, Developers) и в открытых списках вроде <a href="https://github.com/public-apis/public-apis" target="_blank" rel="noopener noreferrer">public-apis</a>: там есть колонка Auth, нужны строки со значением <code>No</code>. Для примера возьмём открытый API GitHub: <code>https://api.github.com/users/НИК</code>.</p>
+<h3 id="шаг-4-разберите-ответ-api-и-найдите-путь-items">Шаг 4. Разберите ответ API и найдите путь items</h3>
+<p>Откройте адрес в браузере с настоящим значением: <code>https://api.github.com/users/torvalds</code>.</p>
+<ul><li><b>Firefox</b> сам показывает JSON деревом: вкладка «JSON» — дерево, «Необработанные данные» — текст, сверху есть фильтр.</li><li><b>Chrome и Edge</b> показывают текст. Поставьте галочку «Структурная печать» (Pretty print), чтобы ответ стал читаемым.</li></ul>
+<p>Ответ (сокращено):</p>
+<pre><code>{
+  "login": "torvalds",
+  "name": "Linus Torvalds",
+  "company": "Linux Foundation",
+  "location": "Portland, OR",
+  "public_repos": 8,
+  "followers": 250000,
+  "html_url": "https://github.com/torvalds",
+  "created_at": "2011-09-03T15:26:22Z"
+}</code></pre>
+<p>Теперь решите, где лежат результаты.</p>
+<ul><li>Ответ начинается с <code>{</code> и сам является одной карточкой. Тогда <code>items</code> не нужен: весь ответ станет одной строкой результата. Это наш случай.</li><li>Внутри есть список в квадратных скобках <code>[ … ]</code>, и каждый его элемент — отдельный результат. Тогда путь ведёт к этому списку и заканчивается на <code>[*]</code>. Пройдите от начала ответа до списка по названиям полей и запишите их через точку: для <code>{"data": {"results": [ … ]}}</code> путь будет <code>data.results[*]</code>, для <code>{"pages": [ … ]}</code> — <code>pages[*]</code>.</li><li>Ответ сразу начинается с <code>[</code>. Тогда путь <code>[*]</code>.</li></ul>
+<p>Названия полей переписывайте из ответа буква в букву: <code>html_url</code> и <code>htmlUrl</code> — разные поля.</p>
+<h3 id="шаг-5-добавьте-модуль-map-и-шаблоны">Шаг 5. Добавьте модуль, map и шаблоны</h3>
+<p>Впишите в <code>contributes</code> список <code>modules</code> с одним модулем. Весь файл целиком:</p>
+<pre><code>{
+  "format": 1,
+  "id": "vasya.github-user",
+  "name": "Профиль GitHub",
+  "version": "1.0.0",
+  "author": "vasya",
+  "description": "Показывает открытые данные профиля GitHub по нику.",
+  "license": "MIT",
+  "contributes": {
+    "modules": [
+      {
+        "key": "gh_user",
+        "title": "Профиль GitHub",
+        "description": "Имя, компания, город и число репозиториев по нику.",
+        "category": "Ники",
+        "input": "nick",
+        "placeholder": "например: torvalds",
+        "requests": [
+          {
+            "url": "https://api.github.com/users/{query}",
+            "accept": "json",
+            "map": {
+              "source": "{name} ({login})",
+              "info": "{company} · {location} · репозиториев {public_repos} · подписчиков {followers}",
+              "url": "{html_url}"
+            },
+            "kind": "data",
+            "limit": 1
+          }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+<p>Построчно:</p>
+<ul><li><code>"key": "gh_user"</code> — внутреннее имя модуля: латиница, цифры и <code>_</code>.</li><li><code>"title"</code>, <code>"description"</code>, <code>"category"</code> — как модуль называется и в какой группе лежит.</li><li><code>"input": "nick"</code> — пользователь вводит ник; от этого зависят подсказка и проверка ввода.</li><li><code>"url": "https://api.github.com/users/{query}"</code> — на место <code>{query}</code> приложение подставит ввод пользователя и само закодирует его для адреса.</li><li><code>"accept": "json"</code> — ответ разбирается как JSON.</li><li><code>items</code> не указан — весь ответ одна карточка.</li><li><code>"map"</code> — как собрать строку результата. В <code>{…}</code> пишутся названия полей из ответа (шаг 4), остальное — обычный текст. <code>source</code> — заголовок, <code>info</code> — подпись, <code>url</code> — ссылка.</li><li><code>"kind": "data"</code> — строка данных. Для списка ссылок ставьте <code>"link"</code>.</li><li><code>"limit": 1</code> — нужен один результат.</li></ul>
+<p>Если результат не такой, как ожидали, вернитесь к шагу 4: почти все ошибки модулей — опечатки в названиях полей.</p>
+<h3 id="шаг-6-проверьте-файл">Шаг 6. Проверьте файл</h3>
+<p>Два способа, правила у них одни и те же.</p>
+<ul><li><b>На сайте:</b> откройте <a href="#upload">вкладку «Загрузить»</a> и перетащите файл. Проверка идёт прямо в браузере, файл никуда не отправляется, пока вы не нажмёте «Отправить на проверку».</li><li><b>В консоли:</b> <code>revenge plugin-check vasya.github-user.rvp.json</code>.</li></ul>
+<p>Ошибка начинается с пути к месту, например <code>contributes.modules[0].requests[0].url</code>: «модуль № 0, запрос № 0, поле url» (счёт с нуля). Исправьте, сохраните и проверьте ещё раз.</p>
+<h3 id="шаг-7-установите-себе">Шаг 7. Установите себе</h3>
+<p>В приложении: «Плагины» → «Загрузить» → «Выбрать файл…» → «Установить себе». Откройте «Модули» → группа «Плагины», введите <code>torvalds</code> и запустите. Если вместо результата видно «ответ не JSON» или «HTTP 4xx», откройте адрес из <code>url</code> в браузере с тем же значением: ответ API подскажет причину.</p>
+<h3 id="шаг-8-опубликуйте">Шаг 8. Опубликуйте</h3>
+<p>Когда плагин работает, отправьте его в общий каталог: на сайте во вкладке «Загрузить» или в приложении на той же вкладке. Нужен вход в аккаунт. Подробнее — в разделе <a href="#публикация-в-каталог">публикация в каталог</a>.</p>
+<h3 id="частые-ошибки-новичков">Частые ошибки новичков</h3>
+<div class="tbl"><table><thead><tr><th>Что видно</th><th>Что не так и как исправить</th></tr></thead><tbody><tr><td><code>это не JSON: строка 9, столбец 3</code></td><td>Чаще всего лишняя запятая после последнего элемента (<code>"limit": 1,}</code>) или пропущенная запятая между элементами. Посмотрите строку выше указанной</td></tr><tr><td>Ошибка про кавычки</td><td>В JSON нужны прямые двойные кавычки <code>"</code>. Ёлочки «», «умные» кавычки из Word и одинарные <code>'</code> не подходят</td></tr><tr><td>Комментарий <code>// …</code> в файле</td><td>JSON не поддерживает комментарии — удалите их</td></tr><tr><td>Файл не выбирается в приложении</td><td>Он сохранился как <code>.rvp.json.txt</code>. Включите в Проводнике показ расширений и переименуйте</td></tr><tr><td>Модуль ничего не находит</td><td>Путь <code>items</code> не совпадает с ответом. Откройте ответ API и пройдите путь вручную</td></tr><tr><td>В результате пустые места</td><td>Поля в <code>map</code> названы не так, как в ответе, или пусты у этого элемента</td></tr><tr><td><code>разрешён только https://</code></td><td>Найдите https-версию API; без неё сервис не подходит</td></tr><tr><td><code>свои заголовки запрещены</code></td><td>API требует ключ в заголовке — для плагинов он не подходит, ищите другой</td></tr><tr><td><code>id «…» уже занят другим автором</code></td><td>Кто-то уже опубликовал плагин с таким <code>id</code>. Возьмите другой, начав со своего ника</td></tr><tr><td><code>в каталоге уже версия …</code></td><td>Увеличьте <code>version</code>, например <code>1.0.0</code> → <code>1.0.1</code></td></tr></tbody></table></div>
+<h3 id="примеры-для-каждого-типа-с-пояснениями">Примеры для каждого типа с пояснениями</h3>
+<p><b>Площадки для ников (<code>sites</code>).</b> Приложение подставит ник вместо <code>{}</code> и откроет страницу.</p>
+<pre><code>"sites": [
+  { "name": "Codeberg", "url": "https://codeberg.org/{}", "check": "status", "category": "Код" },
+  { "name": "DEV Community", "url": "https://dev.to/{}", "check": "status", "category": "Блоги" }
+]</code></pre>
+<ul><li><code>name</code> — как площадка подписана в результатах.</li><li><code>url</code> — адрес профиля, <code>{}</code> — место ника: ровно одно и не в имени сайта.</li><li><code>"check": "status"</code> — профиль есть, если страница отвечает кодом 200, и нет, если 404. Если сайт на несуществующий профиль всё равно отвечает 200, используйте <code>"check": "absent"</code> и <code>"marker": "текст со страницы «не найдено»"</code>.</li><li><code>category</code> — группа в списке площадок.</li></ul>
+<p>Проверить площадку просто: откройте адрес с заведомо несуществующим ником, например <code>https://codeberg.org/zzqq-no-such-user-123</code>. Если браузер показывает страницу 404, подходит <code>status</code>.</p>
+<p><b>Тема (<code>themes</code>).</b></p>
+<pre><code>"themes": [
+  {
+    "key": "ocean",
+    "name": "Океан",
+    "vars": {
+      "--bg": "#07121c",
+      "--panel": "#0d2132",
+      "--text": "#e3f1fb",
+      "--dim": "#8fb0c7",
+      "--accent": "#3fa9f5",
+      "--on-accent": "#04121f",
+      "--line": "hsl(205 40% 20%)"
+    }
+  }
+]</code></pre>
+<ul><li><code>key</code> — внутреннее имя темы, <code>name</code> — название в настройках.</li><li><code>--bg</code> — фон окна, <code>--panel</code> — фон карточек, <code>--text</code> — основной текст, <code>--dim</code> — второстепенный.</li><li><code>--accent</code> — цвет кнопок и выделения, <code>--on-accent</code> — текст на кнопках.</li><li><code>--line</code> — рамки и разделители.</li><li>Значение — только цвет: <code>#rrggbb</code>, <code>rgb()</code>, <code>hsl()</code> и их варианты с прозрачностью. Остальные переменные можно не задавать.</li></ul>
+<p><b>Ветки паутины (<code>web</code>).</b> Это не запросы, а подписанные ссылки с инструкцией.</p>
+<pre><code>"web": [
+  {
+    "path": ["Архивы", "Веб-архивы"],
+    "sites": [
+      {
+        "name": "Wayback Machine",
+        "url": "https://web.archive.org/",
+        "what": "Архив копий сайтов за разные годы",
+        "input": ["url", "domain"],
+        "output": "Список снимков страницы по датам",
+        "how": ["Вставьте адрес страницы", "Выберите дату на календаре"]
+      }
+    ]
+  }
+]</code></pre>
+<ul><li><code>path</code> — где ветка появится в дереве паутины, до 4 уровней.</li><li><code>name</code> и <code>url</code> — название и адрес сайта (только https).</li><li><code>what</code> — что даёт сайт, <code>output</code> — что получит пользователь.</li><li><code>input</code> — что вводить на сайте: одно значение или список до 5.</li><li><code>how</code> — короткая инструкция: строка или до 5 шагов.</li></ul>
+<p><b>Модуль со списком результатов.</b> В отличие от шага 5, здесь ответ — список, поэтому есть <code>items</code>.</p>
+<pre><code>"requests": [
+  {
+    "url": "https://ru.wikipedia.org/w/rest.php/v1/search/page?q={query}&amp;limit=8",
+    "accept": "json",
+    "items": "pages[*]",
+    "map": { "source": "{title}", "info": "{description}", "url": "https://ru.wikipedia.org/wiki/{key}" },
+    "kind": "link",
+    "limit": 8
+  }
+]</code></pre>
+<ul><li>Ответ API выглядит как <code>{"pages": [{"key": "…", "title": "…", "description": "…"}, …]}</code>, поэтому <code>items</code> — <code>pages[*]</code>.</li><li><code>map.url</code> собирается из текста и поля: <code>https://ru.wikipedia.org/wiki/</code> и <code>{key}</code>.</li><li><code>"kind": "link"</code> — каждый результат — ссылка; элементы без адреса пропускаются.</li></ul>
+<p><b>Подборка ссылок (<code>links</code>).</b> Просто список полезных сайтов — без запросов и проверок.</p>
+<pre><code>"links": [
+  { "name": "Wayback Machine", "url": "https://web.archive.org/", "description": "Копии сайтов за разные годы", "category": "Архивы", "input": ["url", "domain"] },
+  { "name": "crt.sh", "url": "https://crt.sh/", "description": "Сертификаты и поддомены", "category": "Домены", "input": "domain" }
+]</code></pre>
+<ul><li><code>name</code> и <code>url</code> — название и адрес (только https, публичный сайт).</li><li><code>description</code> — одна строка: чем полезен сайт.</li><li><code>category</code> — группа; в паутине станет подветкой: «Плагины › имя плагина › Ссылки › Архивы».</li><li><code>input</code> — что вводить на сайте (те же значения, что у веток паутины), можно не указывать.</li></ul>
+<p><b>Сценарии (<code>presets</code>).</b> Готовый поиск: какой модуль открыть и что подставить в строку запроса.</p>
+<pre><code>"presets": [
+  { "name": "DNS-записи домена", "description": "A, MX, TXT и другие", "module": "dns", "query": "example.com" },
+  { "name": "Где живёт IP", "module": "ip_geo", "query": "{query}" },
+  { "name": "Мой поиск подробно", "module": "my_search", "query": "{query}", "deep": true }
+]</code></pre>
+<ul><li><code>module</code> — ключ модуля: модуль из этого же плагина (его <code>key</code>) или встроенный (<code>dns</code>, <code>ip_geo</code>, <code>whois</code>, <code>ssl</code>, <code>username_check</code>, <code>username_links</code>, <code>email</code>, <code>phone</code>, <code>crypto</code>, <code>company</code> и другие).</li><li><code>query</code> — текст, который встанет в строку поиска. Метку <code>{query}</code> приложение выделит — пользователь сразу печатает своё значение поверх.</li><li><code>deep: true</code> — включить подробный режим (он доступен в Pro; без Pro сценарий откроется в обычном режиме).</li><li>Кнопка «Запустить» открывает модуль с подставленным запросом, а искать пользователь начинает сам.</li></ul>
+<p><b>Другое (<code>other</code>).</b> Любые данные JSON — объект с любыми полями, до 64 КБ и до 20 уровней вложенности.</p>
+<pre><code>"other": {
+  "Чек-лист проверки домена": ["Кто владелец (WHOIS)", "DNS-записи", "Сертификаты и поддомены", "Старые версии в архиве"],
+  "Заметки": { "Совет": "Сохраняйте ссылки на найденное и дату проверки" }
+}</code></pre>
+<ul><li>Приложение показывает «Другое» в составе плагина как дерево: списки и вложенные объекты раскрываются.</li><li>Кнопки «Скопировать» и «Сохранить как файл» отдают эти данные в виде JSON.</li><li>Ничего из «Другого» не исполняется: это не скрипт и не HTML, а просто текст и числа.</li></ul>
+<p>Все типы можно сложить в один файл — см. примеры <a href="plugins/example.pack.rvp.json"><code>example.pack.rvp.json</code></a> (модуль, площадка, тема, ветка) и <a href="plugins/example.other.rvp.json"><code>example.other.rvp.json</code></a> (ссылки, сценарии, другое).</p>
+<p>Не хочется писать вручную — попросите ИИ: готовый <a href="#ai">промт для ИИ</a> объясняет модели весь формат.</p>
+<hr />
+<h2 id="справочник-полей">Справочник полей</h2>
+<p>Все строки обрезаются по длине, управляющие символы удаляются. Если строка длиннее лимита, приложение обрежет её и покажет предупреждение (это не ошибка). Строку вдвое длиннее лимита не примут ни сайт, ни каталог.</p>
+<h3 id="корень-файла">Корень файла</h3>
+<div class="tbl"><table><thead><tr><th>Поле</th><th>Обяз.</th><th>Что это</th><th>Ограничения</th></tr></thead><tbody><tr><td><code>format</code></td><td>да</td><td>Версия формата</td><td>Число <code>1</code></td></tr><tr><td><code>id</code></td><td>да</td><td>Уникальное имя плагина</td><td><code>^[a-z0-9][a-z0-9._-]{2,63}$</code>, лучше вида <code>автор.имя</code>; нельзя имена Windows <code>con</code>, <code>prn</code>, <code>aux</code>, <code>nul</code>, <code>com1</code>…<code>com9</code>, <code>lpt1</code>…<code>lpt9</code> в начале</td></tr><tr><td><code>name</code></td><td>да</td><td>Название для людей</td><td>до 60 символов</td></tr><tr><td><code>version</code></td><td>да</td><td>Версия плагина</td><td>semver вида <code>1.2.0</code> (можно <code>1.2.0-beta</code>)</td></tr><tr><td><code>author</code></td><td>да</td><td>Автор</td><td>до 60 символов</td></tr><tr><td><code>description</code></td><td>да</td><td>Описание</td><td>до 500 символов</td></tr><tr><td><code>license</code></td><td>да</td><td>Лицензия</td><td>до 40 символов; из списка (MIT, CC0, CC-BY-4.0, Apache-2.0, GPL-3.0, BSD-3-Clause, MPL-2.0, Unlicense, ISC и др.), иная — предупреждение</td></tr><tr><td><code>min_app</code></td><td>нет</td><td>Минимальная версия приложения</td><td>semver; если она новее установленной, плагин не поставится</td></tr><tr><td><code>homepage</code></td><td>нет</td><td>Страница плагина</td><td>https-адрес, до 300 символов</td></tr><tr><td><code>contributes</code></td><td>да</td><td>Что добавляет плагин</td><td>хотя бы один непустой тип</td></tr></tbody></table></div>
+<p>Размер файла — не больше <b>256 КБ</b>.</p>
+<h3 id="модуль-contributesmodules-до-20-штук">Модуль (<code>contributes.modules[]</code>, до 20 штук)</h3>
+<div class="tbl"><table><thead><tr><th>Поле</th><th>Обяз.</th><th>Что это</th><th>Ограничения</th></tr></thead><tbody><tr><td><code>key</code></td><td>да</td><td>Ключ модуля внутри плагина</td><td><code>^[a-z0-9_]{2,32}$</code>, уникален в плагине</td></tr><tr><td><code>title</code></td><td>да</td><td>Название</td><td>до 60</td></tr><tr><td><code>description</code></td><td>нет</td><td>Подсказка</td><td>до 300</td></tr><tr><td><code>category</code></td><td>нет</td><td>Категория</td><td>до 40</td></tr><tr><td><code>input</code></td><td>да</td><td>Что вводит пользователь</td><td><code>nick</code>, <code>email</code>, <code>domain</code>, <code>ip</code>, <code>url</code>, <code>phone</code>, <code>text</code>, <code>hash</code>, <code>crypto</code>, <code>coords</code></td></tr><tr><td><code>placeholder</code></td><td>нет</td><td>Подсказка в поле ввода</td><td>до 80; если пусто — подставится по <code>input</code></td></tr><tr><td><code>requests</code></td><td>да</td><td>Запросы</td><td>от 1 до 3</td></tr></tbody></table></div>
+<p>В приложении модуль получает ключ <code>p:&lt;id плагина&gt;:&lt;key&gt;</code>, поэтому плагин никогда не подменит встроенный модуль.</p>
+<h3 id="запрос-requests">Запрос (<code>requests[]</code>)</h3>
+<div class="tbl"><table><thead><tr><th>Поле</th><th>Обяз.</th><th>Что это</th><th>Ограничения</th></tr></thead><tbody><tr><td><code>url</code></td><td>да</td><td>Адрес с подстановкой <code>{query}</code></td><td>только <code>https://</code>, порт — стандартный 443 или 8443; из подстановок разрешена только <code>{query}</code>, и не в имени хоста; до 1000 символов</td></tr><tr><td><code>accept</code></td><td>нет</td><td>Тип ответа: <code>json</code> или <code>text</code></td><td>по умолчанию <code>json</code></td></tr><tr><td><code>items</code></td><td>нет</td><td>Путь к списку результатов</td><td>см. <a href="#как-работают-items-и-map">ниже</a>; пусто — корень ответа; до 200 символов</td></tr><tr><td><code>map</code></td><td>да</td><td>Шаблоны результата <code>source</code> (до 200), <code>info</code> (до 500), <code>url</code> (до 500)</td><td>заполнено хотя бы одно поле</td></tr><tr><td><code>kind</code></td><td>нет</td><td><code>data</code> — строка данных, <code>link</code> — ссылка</td><td>по умолчанию <code>data</code>; для <code>link</code> обязателен <code>map.url</code></td></tr><tr><td><code>limit</code></td><td>нет</td><td>Максимум результатов</td><td>целое 1–200, по умолчанию 50</td></tr><tr><td><code>not_found</code></td><td>нет</td><td>Фраза, по которой ответ считается «не найдено»</td><td>только при <code>accept: text</code>; до 200 символов</td></tr></tbody></table></div>
+<p>Поля <code>method</code> (кроме <code>GET</code>) и <code>headers</code> запрещены — файл с ними не пройдёт проверку.</p>
+<h3 id="площадка-для-ников-contributessites-до-2000-штук">Площадка для ников (<code>contributes.sites[]</code>, до 2000 штук)</h3>
+<div class="tbl"><table><thead><tr><th>Поле</th><th>Обяз.</th><th>Что это</th><th>Ограничения</th></tr></thead><tbody><tr><td><code>name</code></td><td>да</td><td>Название площадки</td><td>до 60</td></tr><tr><td><code>url</code></td><td>да</td><td>Адрес профиля, <code>{}</code> — место ника</td><td>https, порт 443 или 8443; <code>{}</code> ровно один и не в имени хоста; до 300</td></tr><tr><td><code>check</code></td><td>нет</td><td>Как понять, что ник занят</td><td><code>status</code> (по умолчанию), <code>absent</code>, <code>present</code></td></tr><tr><td><code>marker</code></td><td>для absent/present</td><td>Строка-признак</td><td>до 200</td></tr><tr><td><code>category</code></td><td>нет</td><td>Категория</td><td>до 40</td></tr></tbody></table></div>
+<p>Режимы проверки:</p>
+<ul><li><code>status</code> — профиль есть, если страница отвечает кодом 200, и нет, если 404. Подходит для большинства сайтов.</li><li><code>absent</code> — «профиля нет, если на странице встречается <code>marker</code>» (например, текст «Пользователь не найден»). Нужен сайтам, которые на несуществующий профиль всё равно отвечают 200.</li><li><code>present</code> — «профиль есть, если на странице встречается <code>marker</code>» (например, заголовок профиля).</li></ul>
+<p>Пример всех режимов (адреса вымышленные, для иллюстрации):</p>
+<pre><code>"sites": [
+  { "name": "Сайт А", "url": "https://a.example.com/u/{}", "check": "status" },
+  { "name": "Сайт Б", "url": "https://b.example.com/@{}", "check": "absent", "marker": "Пользователь не найден" },
+  { "name": "Сайт В", "url": "https://c.example.com/{}", "check": "present", "marker": "class=\"profile-header\"" }
+]</code></pre>
+<h3 id="тема-contributesthemes-до-10-штук">Тема (<code>contributes.themes[]</code>, до 10 штук)</h3>
+<div class="tbl"><table><thead><tr><th>Поле</th><th>Обяз.</th><th>Что это</th></tr></thead><tbody><tr><td><code>key</code></td><td>да</td><td><code>^[a-z0-9_]{2,32}$</code>, уникален в плагине</td></tr><tr><td><code>name</code></td><td>да</td><td>Название, до 40</td></tr><tr><td><code>vars</code></td><td>да</td><td>Объект «переменная → цвет»</td></tr></tbody></table></div>
+<p>Разрешены только эти переменные: <code>--accent</code>, <code>--accent-soft</code>, <code>--accent-line</code>, <code>--bad</code>, <code>--on-accent</code>, <code>--aura-2</code>, <code>--bg</code>, <code>--bg-2</code>, <code>--deep</code>, <code>--panel</code>, <code>--panel-2</code>, <code>--surface</code>, <code>--hover</code>, <code>--line</code>, <code>--line-2</code>, <code>--text</code>, <code>--dim</code>, <code>--muted</code>, <code>--ok</code>, <code>--warn</code>, <code>--link</code>, <code>--glass</code>, <code>--glass-2</code>, <code>--glass-line</code>, <code>--glass-hi</code>.</p>
+<p>Значение — только цвет: <code>#rgb</code>, <code>#rrggbb</code>, <code>#rrggbbaa</code>, <code>rgb()</code>, <code>rgba()</code>, <code>hsl()</code>, <code>hsla()</code>. Адреса <code>url()</code>, <code>expression</code> и любой другой CSS запрещены. Не забывайте про читаемость: текст (<code>--text</code>) должен хорошо отличаться от фона (<code>--bg</code>, <code>--panel</code>). Переменные, которых нет в теме, берутся из базовой темы «моно».</p>
+<h3 id="ветки-паутины-contributesweb-до-500-веток-до-2000-сайтов-всего">Ветки паутины (<code>contributes.web[]</code>, до 500 веток, до 2000 сайтов всего)</h3>
+<div class="tbl"><table><thead><tr><th>Поле</th><th>Обяз.</th><th>Что это</th><th>Ограничения</th></tr></thead><tbody><tr><td><code>path</code></td><td>да</td><td>Путь ветки, например <code>["Архивы", "Веб-архивы"]</code></td><td>до 4 уровней по 60 символов</td></tr><tr><td><code>sites</code></td><td>да</td><td>Сайты ветки</td><td>пустой список — предупреждение</td></tr></tbody></table></div>
+<p>Сайт в ветке: <code>name</code> (до 80), <code>url</code> (https, до 500), <code>what</code> — что даёт сайт (до 300), <code>input</code> — что вводить (строка или список до 5 значений), <code>output</code> — что получишь (до 200), <code>how</code> — шаги работы (строка или до 5 шагов по 200 символов).</p>
+<p>Допустимые значения <code>input</code>: <code>nick</code>, <code>email</code>, <code>domain</code>, <code>url</code>, <code>ip</code>, <code>asn</code>, <code>mac</code>, <code>image</code>, <code>video</code>, <code>audio</code>, <code>file</code>, <code>hash</code>, <code>coords</code>, <code>place</code>, <code>company</code>, <code>crypto</code>, <code>ship</code>, <code>aircraft</code>, <code>keyword</code>, <code>text</code>, <code>none</code>. Незнакомые значения пропускаются; если ничего не осталось, ставится <code>none</code>. Ветки всех плагинов сливаются в один узел «Плагины» дерева паутины; одинаковые названия веток объединяются.</p>
+<h3 id="ссылки-contributeslinks-до-500-штук">Ссылки (<code>contributes.links[]</code>, до 500 штук)</h3>
+<div class="tbl"><table><thead><tr><th>Поле</th><th>Обяз.</th><th>Что это</th><th>Ограничения</th></tr></thead><tbody><tr><td><code>name</code></td><td>да</td><td>Название сайта</td><td>до 80 символов</td></tr><tr><td><code>url</code></td><td>да</td><td>Адрес</td><td>только https, публичный хост, порт 443 или 8443, до 500</td></tr><tr><td><code>description</code></td><td>нет</td><td>Чем полезен</td><td>до 300</td></tr><tr><td><code>category</code></td><td>нет</td><td>Группа (подветка в паутине)</td><td>до 40</td></tr><tr><td><code>input</code></td><td>нет</td><td>Что вводить на сайте</td><td>строка или до 5 значений из списка <code>input</code> веток паутины</td></tr></tbody></table></div>
+<p>Ссылка с тем же названием в той же категории — предупреждение. В паутине ссылки появляются в ветке «Плагины › имя плагина › Ссылки», с категорией — на уровень глубже.</p>
+<h3 id="сценарии-contributespresets-до-50-штук">Сценарии (<code>contributes.presets[]</code>, до 50 штук)</h3>
+<div class="tbl"><table><thead><tr><th>Поле</th><th>Обяз.</th><th>Что это</th><th>Ограничения</th></tr></thead><tbody><tr><td><code>name</code></td><td>да</td><td>Название сценария</td><td>до 60</td></tr><tr><td><code>description</code></td><td>нет</td><td>Что он делает</td><td>до 300</td></tr><tr><td><code>module</code></td><td>да</td><td>Ключ модуля: свой (<code>key</code> из <code>modules</code>) или встроенный</td><td>2–32 символа: <code>a-z</code>, <code>0-9</code>, <code>_</code></td></tr><tr><td><code>query</code></td><td>нет</td><td>Текст для строки поиска; <code>{query}</code> — место, куда пользователь впишет своё</td><td>до 200</td></tr><tr><td><code>deep</code></td><td>нет</td><td>Подробный режим (Pro)</td><td><code>true</code> или <code>false</code></td></tr></tbody></table></div>
+<p>Если модуля с таким ключом нет ни в плагине, ни среди встроенных, приложение предупредит при проверке, а кнопка «Запустить» сообщит об этом. Сайт и сервер каталога список встроенных модулей не знают и такое предупреждение не показывают.</p>
+<h3 id="другое-contributesother">Другое (<code>contributes.other</code>)</h3>
+<p>Объект <code>{ … }</code> с любыми полями: строки, числа, списки, вложенные объекты. Не больше 64 КБ в компактной записи JSON и не глубже 20 уровней вложенности. Пустой объект — предупреждение. Неизвестные разделы <code>contributes</code> тоже показываются в «Другом» (если вместе они не больше 64 КБ и не глубже 20 уровней, иначе пропускаются с предупреждением).</p>
+<hr />
+<h2 id="как-работают-items-и-map">Как работают items и map</h2>
+<p>Ответ API приложение разбирает в три шага: <b>найти список, взять поля каждого элемента, собрать строку по шаблону</b>.</p>
+<h3 id="путь-items">Путь <code>items</code></h3>
+<p>Простой путь по JSON:</p>
+<div class="tbl"><table><thead><tr><th>Запись</th><th>Значение</th></tr></thead><tbody><tr><td>пусто</td><td>сам ответ целиком (один результат)</td></tr><tr><td><code>items</code></td><td>поле <code>items</code></td></tr><tr><td><code>data.results</code></td><td>вложенное поле через точку</td></tr><tr><td><code>items[*]</code></td><td>пройти по всем элементам массива</td></tr><tr><td><code>pages[0]</code></td><td>элемент массива по номеру (с нуля)</td></tr><tr><td><code>data.list[*].owner</code></td><td>комбинации; путь не длиннее 16 шагов</td></tr></tbody></table></div>
+<p>Если путь ничего не нашёл, результатов просто не будет. Если в нём <code>[*]</code>, каждый найденный элемент превращается в отдельную строку результата.</p>
+<h3 id="шаблоны-map">Шаблоны <code>map</code></h3>
+<p>В <code>source</code>, <code>info</code> и <code>url</code> текст перемежается подстановками в фигурных скобках:</p>
+<div class="tbl"><table><thead><tr><th>Подстановка</th><th>Что вставляется</th></tr></thead><tbody><tr><td><code>{поле}</code></td><td>поле текущего элемента</td></tr><tr><td><code>{поле.вложенное}</code></td><td>вложенное поле, например <code>{owner.login}</code></td></tr><tr><td><code>{tags[0]}</code></td><td>элемент массива по номеру</td></tr><tr><td><code>{query}</code></td><td>то, что ввёл пользователь</td></tr><tr><td><code>{_}</code></td><td>сам элемент (когда в массиве лежат просто строки или числа)</td></tr></tbody></table></div>
+<p>Отсутствующее поле даёт пустую строку. Вложенные объекты и массивы вставляются сокращённым JSON — лучше брать конкретные поля.</p>
+<p>Как строится результат:</p>
+<ul><li><code>source</code> — заголовок строки (если пуст — название модуля);</li><li><code>info</code> — подпись;</li><li><code>url</code> — ссылка; принимается, только если получился адрес <code>http://</code> или <code>https://</code>;</li><li><code>kind: "data"</code> — строка данных; ссылка необязательна, строки без ссылки и без подписи пропускаются;</li><li><code>kind: "link"</code> — результат-ссылка; элементы без адреса пропускаются.</li></ul>
+<h3 id="пример-два-запроса-к-одному-api">Пример: два запроса к одному API</h3>
+<p>В <code>example.module.rvp.json</code> модуль «Домен через RDAP» делает два запроса к одному адресу и из одного ответа берёт разные части: из <code>nameservers[*]</code> — серверы имён (<code>{ldhName}</code>), из <code>events[*]</code> — даты (<code>{eventAction}: {eventDate}</code>). Результаты запросов показываются подряд.</p>
+<h3 id="режим-accept-text">Режим <code>accept: text</code></h3>
+<p>Если API отдаёт не JSON, а обычный текст или HTML, поставьте <code>accept: "text"</code>. Тогда в шаблонах доступны поля <code>{text}</code> (первые 4000 символов ответа), <code>{lines}</code> (массив строк; удобно <code>items: "lines[*]"</code> и <code>{_}</code>), <code>{status}</code> и <code>{url}</code>. Ответ 404, а также ответ, содержащий строку <code>not_found</code> (без учёта регистра), даёт «не найдено».</p>
+<hr />
+<h2 id="проверка-файла">Проверка файла</h2>
+<p>Прежде чем ставить и тем более публиковать, проверьте файл. Проще всего — на сайте: <a href="#upload">вкладка «Загрузить»</a> проверяет файл прямо в браузере по тем же правилам. Или командой консольной версии приложения:</p>
+<pre><code>revenge plugin-check мой.rvp.json
+revenge plugin-check мой.rvp.json --json</code></pre>
+<ul><li><code>✗</code> — ошибка: файл не установится и не будет принят в каталог;</li><li><code>!</code> — предупреждение: файл работает, но стоит обратить внимание (обрезана длинная строка, неизвестная лицензия, незнакомый тип в <code>contributes</code>, подозрительные слова);</li><li><code>✓</code> — ошибок нет.</li></ul>
+<p>Код выхода: <code>0</code> — ошибок нет, <code>1</code> — есть ошибки, <code>2</code> — файл не прочитан. Параметр <code>--json</code> печатает результат в виде JSON — удобно для скриптов. Те же проверки приложение запускает само при установке и публикации.</p>
+<p>Проверка касается формата, но не работоспособности API: откройте адрес запроса в браузере с подставленным значением и убедитесь, что ответ приходит и поля называются так, как вы написали.</p>
+<hr />
+<h2 id="установка-из-файла">Установка из файла</h2>
+<ol><li>Откройте раздел «Плагины», вкладку «Загрузить».</li><li>«Выбрать файл…» и укажите <code>*.rvp.json</code>.</li><li>Приложение покажет отчёт проверки и сводку: сколько модулей, площадок, тем и веток. Если ошибок нет, нажмите «Установить себе».</li><li>На вкладке «Установленные» плагин можно выключить, включить и удалить.</li></ol>
+<p>Файлы хранятся в папке данных приложения (на Windows — <code>%APPDATA%\com.revenge.osint</code>): <code>plugins/&lt;id&gt;.rvp.json</code> и <code>plugins/state.json</code> с отметками «включён» и «источник» (файл или каталог). Установка плагина с тем же <code>id</code> обновляет уже установленный.</p>
+<hr />
+<h2 id="публикация-в-каталог">Публикация в каталог</h2>
+<p>Каталог — общий список одобренных плагинов, доступный всем пользователям внутри приложения.</p>
+<ol><li><b>Войдите в аккаунт</b> (публиковать могут только вошедшие).</li><li>Откройте «Плагины», вкладку «Загрузить», и выберите файл. То же можно сделать на сайте: <a href="#upload">plugins.html#upload</a>. Убедитесь, что отчёт без ошибок.</li><li>В блоке «Опубликовать в каталог» прочитайте правила, отметьте, что вы автор и плагин им соответствует, и нажмите «Отправить на проверку».</li><li><b>Модерация.</b> Заявку рассматривают владелец, администраторы и модераторы. Статус виден в списке ваших заявок: «на проверке», «в каталоге» или «отклонён» (с комментарием модератора).</li><li>После одобрения плагин появляется на вкладке «Каталог» у всех, оттуда его ставят одной кнопкой.</li></ol>
+<p>Что важно знать:</p>
+<ul><li><code>id</code> закрепляется за первым автором: чужой <code>id</code> занять нельзя. Придумывайте <code>id</code> вида <code>ваш-ник.название</code>.</li><li>На проверке может быть до 5 ваших плагинов одновременно; повторная отправка того же <code>id</code> заменяет прежнюю заявку.</li><li>Сервер каталога проверяет файл сам и чуть строже приложения: строка вдвое длиннее лимита — ошибка; имя хоста — только латиницей (русский домен запишите в виде <code>xn--…</code>: приложение примет и кириллицу, каталог — нет); в адресе нет пробелов и <code>\</code>, в имени хоста нет %-кодов; IP — только обычной записью из четырёх чисел. Проверка на сайте показывает то же, что скажет сервер.</li><li>Проверка ручная и может занять время. Если плагин отклонён, исправьте замечание, увеличьте <code>version</code> и отправьте снова.</li><li>Публикуя плагин, вы подтверждаете, что вправе распространять его на выбранной лицензии.</li></ul>
+<hr />
+<h2 id="обновление-версии">Обновление версии</h2>
+<ol><li>Внесите правки и <b>увеличьте <code>version</code></b> (например, <code>1.0.0</code> → <code>1.0.1</code> за мелкие правки, <code>1.1.0</code> за новые возможности, <code>2.0.0</code> за несовместимые изменения). Каталог не примет версию, которая не больше уже одобренной.</li><li>Проверьте файл командой <code>revenge plugin-check</code>.</li><li>Отправьте его тем же способом на вкладке «Загрузить» с того же аккаунта.</li><li>Пока новая версия на проверке, в каталоге остаётся прежняя. После одобрения она заменяется, а счётчик загрузок сохраняется.</li><li>У пользователей, поставивших плагин из каталога, появится кнопка «Обновить».</li></ol>
+<hr />
+<h2 id="правила-каталога">Правила каталога</h2>
+<p>Каталог — для открытых источников и безобидных удобств. <b>Не принимаются:</b></p>
+<ul><li>базы утечек и поиск по содержимому утёкших данных (пароли, паспорта, адреса);</li><li>слежка и деанонимизация частных лиц;</li><li>даркнет-рынки и площадки с незаконными товарами;</li><li>эксплойты и сканеры уязвимостей для атаки на чужие системы;</li><li>перебор и подбор паролей, проверка украденных учётных записей;</li><li>вредоносное: фишинг, обман пользователей, скрытый сбор их данных.</li></ul>
+<p>Дополнительно модератор смотрит на следующее.</p>
+<ul><li>Запросы идут только к открытым источникам; нельзя обходить платный доступ, авторизацию и ограничения сервисов.</li><li>Описание честное и соответствует содержимому; название и автор не выдают плагин за чужой.</li><li>Вы не публикуете чужие плагины без разрешения автора и без совместимой лицензии.</li><li>В <code>homepage</code> и описании нет вредных ссылок.</li></ul>
+<p>Приложение при проверке подсвечивает подозрительные слова (даркнет, утечки, эксплойт, перебор, слежка и т. п.), но решение всегда принимает человек. Нарушение правил — повод снять плагин и закрыть публикацию.</p>
+<hr />
+<h2 id="что-приложение-делает-за-вас">Что приложение делает за вас</h2>
+<p>Эти ограничения нельзя ослабить из файла плагина:</p>
+<ul><li>только <code>GET</code> и только <code>https</code>, порт — стандартный 443 или 8443 (в том числе после перенаправлений);</li><li>адрес после DNS-разрешения обязан быть публичным: запрещены localhost, <code>127.0.0.0/8</code>, <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>, <code>169.254.0.0/16</code>, <code>100.64.0.0/10</code>, <code>::1</code>, <code>fc00::/7</code>, <code>fe80::/10</code> и имена <code>.local</code>, <code>.internal</code>, <code>.localhost</code>; проверка выполняется заново на каждом перенаправлении (их не больше 3);</li><li>таймаут 15 секунд, размер ответа не больше 2 МБ, не больше 3 запросов на модуль;</li><li><code>{query}</code> всегда кодируется для адреса и не может сменить сервер: если после подстановки адрес ведёт на другой хост, запуск отменяется;</li><li>нет cookie, нельзя задавать свои заголовки: отправляется только User-Agent приложения;</li><li>плагин не может переопределить встроенный модуль;</li><li>ссылки и сценарии — только переходы по https-адресам и открытие модулей; «Другое» — только просмотр данных, ничего не исполняется;</li><li>лимиты: модулей до 20, площадок до 2000, веток до 500, тем до 10, ссылок до 500, сценариев до 50, «Другое» до 64 КБ, файл до 256 КБ.</li></ul>
+<p>Для вас как автора из этого следует: API должен быть публичным, без ключа и входа, отвечать по https и за разумное время.</p>
+<hr />
+<h2 id="частые-ошибки">Частые ошибки</h2>
+<p>Сообщения приложения начинаются с пути к месту ошибки, например <code>contributes.modules[0].key</code>. Число в скобках — номер элемента списка с нуля.</p>
+<div class="tbl"><table><thead><tr><th>Сообщение</th><th>Причина и как исправить</th></tr></thead><tbody><tr><td><code>это не JSON: строка 12, столбец 5</code></td><td>Лишняя или пропущенная запятая, кавычка, скобка. Откройте файл в редакторе с подсветкой JSON; комментарии в JSON писать нельзя</td></tr><tr><td><code>id: 3–64 символа: строчные латинские буквы…</code></td><td>В <code>id</code> заглавные буквы, пробелы или кириллица. Пример: <code>vasya.repos</code></td></tr><tr><td><code>version: нужна версия вида 1.2.0</code></td><td>Версия из двух чисел или с текстом. Пишите <code>1.2.0</code></td></tr><tr><td><code>min_app: плагину нужна версия приложения …</code></td><td><code>min_app</code> новее вашего приложения. Обновите приложение или уберите поле</td></tr><tr><td><code>contributes: плагин ничего не добавляет</code></td><td>Все списки пусты. Добавьте хотя бы один модуль, площадку, тему, ветку, ссылку, сценарий или данные в <code>other</code></td></tr><tr><td><code>contributes.modules[0].key: 2–32 символа…</code></td><td>Ключ с заглавными буквами, пробелом или дефисом. Пишите <code>my_module</code></td></tr><tr><td><code>…input: неизвестный тип входа «face»</code></td><td>Выберите из <code>nick</code>, <code>email</code>, <code>domain</code>, <code>ip</code>, <code>url</code>, <code>phone</code>, <code>text</code>, <code>hash</code>, <code>crypto</code>, <code>coords</code></td></tr><tr><td><code>…url: разрешён только https://</code></td><td>Адрес начинается с <code>http://</code>. Найдите https-версию API</td></tr><tr><td><code>…url: в адресе допустима только подстановка {query}</code></td><td>В адресе фигурные скобки с другим именем, например <code>{q}</code>. Используйте <code>{query}</code></td></tr><tr><td><code>…url: подстановку нельзя ставить в имя хоста</code></td><td><code>{query}</code> стоит в домене, например <code>https://{query}.site.com</code>. Перенесите в путь или параметры</td></tr><tr><td><code>…url: хост … не публичный</code></td><td>Адрес указывает на локальную или внутреннюю сеть. Такие адреса запрещены</td></tr><tr><td><code>…headers: свои заголовки запрещены</code></td><td>Удалите поле <code>headers</code>. Если API требует ключ в заголовке, он не подходит для плагинов</td></tr><tr><td><code>…method: разрешён только GET</code></td><td>Удалите <code>method</code> или поставьте <code>GET</code></td></tr><tr><td><code>…items: пустой сегмент в пути …</code></td><td>Две точки подряд или точка в конце. Правильно: <code>data.results[*]</code></td></tr><tr><td><code>…items: в скобках нужно * или номер</code></td><td>Например, <code>items[a]</code>. Используйте <code>[*]</code> или <code>[0]</code></td></tr><tr><td><code>…map: обязательное поле</code> или <code>заполните хотя бы одно поле</code></td><td>У запроса нет <code>map</code> или в нём нет ни <code>source</code>, ни <code>info</code>, ни <code>url</code></td></tr><tr><td><code>…map.url: для kind: link нужен шаблон адреса</code></td><td>Для ссылок добавьте <code>map.url</code></td></tr><tr><td><code>…map.info: незакрытая «{» в шаблоне</code></td><td>Не закрыта скобка в <code>{поле}</code></td></tr><tr><td><code>…requests: не больше 3 запросов на модуль</code></td><td>Разбейте на несколько модулей</td></tr><tr><td><code>…limit: целое число от 1 до 200</code></td><td>Укажите число в этих пределах</td></tr><tr><td><code>…sites[0].url: в адресе должно быть ровно одно {}</code></td><td>В шаблоне ника нет <code>{}</code> или их несколько</td></tr><tr><td><code>…sites[0].marker: для absent/present нужна строка-признак</code></td><td>Для <code>check: absent</code> или <code>present</code> заполните <code>marker</code></td></tr><tr><td><code>…themes[0].vars: «--accent»: только цвет …</code></td><td>В значении что-то кроме цвета (например, <code>url(...)</code>)</td></tr><tr><td><code>…themes[0].vars: переменная «…» не разрешена</code></td><td>Берите переменные только из списка выше</td></tr><tr><td><code>…url: в имени хоста допустимы только латинские буквы…</code></td><td>Домен с кириллицей или другими символами. Русский домен запишите в виде <code>xn--…</code> (его показывает адресная строка браузера или любой конвертер punycode)</td></tr><tr><td><code>…: слишком длинно: … символов при лимите …</code></td><td>Строка вдвое длиннее лимита. Сократите её</td></tr><tr><td><code>…links[0].url: разрешён только https://</code></td><td>Ссылка начинается с <code>http://</code> или это не адрес сайта. Нужна https-ссылка на публичный сайт</td></tr><tr><td><code>…presets[0].module: ключ модуля…</code></td><td>В <code>module</code> заглавные буквы, пробел или дефис. Пишите ключ как есть: <code>dns</code>, <code>ip_geo</code>, <code>my_module</code></td></tr><tr><td><code>…presets[0].deep: должно быть true или false</code></td><td>Пишите <code>true</code> без кавычек</td></tr><tr><td><code>! …presets[0].module: модуля «…» нет …</code></td><td>Предупреждение приложения: опечатка в ключе модуля или модуля нет в вашей версии</td></tr><tr><td><code>contributes.other: ожидается объект { … }</code></td><td><code>other</code> должен быть объектом в фигурных скобках, а не списком или строкой. Оберните: <code>{"список": [ … ]}</code></td></tr><tr><td><code>contributes.other: больше 64 КБ</code></td><td>Сократите данные или вынесите часть в отдельный плагин</td></tr><tr><td><code>contributes.other: вложенность глубже 20 уровней</code></td><td>Сделайте структуру площе</td></tr><tr><td><code>! contributes: тип «…» … показан в «Другом»</code></td><td>Предупреждение: раздела с таким именем нет в этой версии — проверьте опечатку (<code>link</code> вместо <code>links</code>)</td></tr><tr><td><code>файл больше 256 КБ</code></td><td>Разделите плагин на несколько</td></tr><tr><td><code>! … неизвестное поле … пропущено</code></td><td>Предупреждение: опечатка в названии поля или поле будущей версии</td></tr><tr><td><code>! в адресе нет {query}</code></td><td>Предупреждение: запрос не зависит от ввода пользователя</td></tr></tbody></table></div>
+<p>Если при запуске модуля видно «ответ не JSON» или «HTTP 4xx/5xx» — это ответ самого API: проверьте адрес в браузере, не требует ли он ключа и не ограничивает ли число запросов.</p>
+<hr />
+<h2 id="ai">Промт для ИИ</h2>
+<p>Плагин может написать ChatGPT, Claude, Gemini или другой ИИ-чат. Текст ниже объясняет модели весь формат <code>*.rvp.json</code>: поля, лимиты, правила адресов, шаблоны и запреты каталога, и просит ответить только JSON.</p>
+<ol><li>Нажмите «Скопировать промт» и вставьте текст в чат.</li><li>Замените строку <code>[ОПИШИТЕ, КАКОЙ ПЛАГИН НУЖЕН]</code> своим описанием, например: «модуль, который по домену показывает его сертификаты из crt.sh».</li><li>Сохраните ответ в файл <code>ваш-ник.название.rvp.json</code> или сразу вставьте текст во вкладке «Загрузить».</li></ol>
+<div class="ai-bar"><button type="button" class="b" id="ai-copy">Скопировать промт</button><span class="small" id="ai-msg" role="status"></span></div>
+<pre class="ai-prompt" id="ai-prompt">Ты пишешь плагин для приложения Revenge OSINT (поиск по открытым источникам). Плагин — это один файл *.rvp.json: декларативное описание в формате JSON, без программного кода. Приложение само читает описание и само делает запросы по строгим правилам.
+
+ЧТО НУЖНО СДЕЛАТЬ
+[ОПИШИТЕ, КАКОЙ ПЛАГИН НУЖЕН]
+
+КАК ОТВЕЧАТЬ (обязательно)
+1. Ответ — ТОЛЬКО содержимое файла: один валидный JSON-объект. Никакого текста до и после, никаких блоков ```, никаких комментариев // или /* */, никаких завершающих запятых. Только двойные кавычки.
+2. Используй только поля, описанные ниже. Не придумывай своих полей: method (кроме "GET"), headers, params, body, auth, api_key, token, cookies, script и подобные запрещены или будут отброшены.
+3. Адреса — только реально существующие публичные бесплатные API и сайты, которые работают по https без ключа, без регистрации, без входа, без cookie и без особых заголовков. Не выдумывай адреса и параметры. Если не уверен, что адрес существует и отвечает именно такими полями, выбери другой источник, в котором уверен (например: Wikipedia REST API, Wikidata, GitHub REST API, RDAP, crt.sh, archive.org, OpenStreetMap Nominatim).
+4. Имена полей в "items" и в шаблонах "map" должны точно совпадать с полями настоящего ответа API. Не угадывай названия полей. Если точная структура ответа неизвестна, лучше сделай модуль проще.
+5. Если подходящего API без ключа нет, сделай вместо модуля подборку ссылок (links), ветку паутины (web) со ссылками на нужные сайты или площадки для ников (sites). Если просят заметки, чек-лист, словарь или другие данные — положи их в "other".
+6. Если просьба нарушает запреты ниже, не пиши плагин, а верни ровно такой JSON: {"error": "причина по-русски"}.
+7. Тексты для людей (name, title, description, category, placeholder, what, output, how, query) пиши по-русски, коротко и понятно.
+8. Никакого исполняемого кода ни в одном поле: ни JavaScript, ни HTML, ни скриптов оболочки. Даже в "other" — только данные (текст, числа, списки, объекты).
+
+ЗАПРЕТЫ ПО СОДЕРЖАНИЮ (такие плагины не принимают в каталог)
+- базы утечек и поиск по содержимому утёкших данных (пароли, паспорта, адреса);
+- слежка и деанонимизация частных лиц;
+- даркнет-рынки, .onion-адреса и площадки с незаконными товарами;
+- эксплойты и сканеры уязвимостей для атаки на чужие системы;
+- перебор и подбор паролей, проверка украденных учётных записей;
+- вредоносное: фишинг, обман, сбор данных пользователей, обход платного доступа, авторизации и ограничений сервисов.
+Описание плагина должно честно соответствовать содержимому.
+
+ФОРМАТ ФАЙЛА (format 1)
+
+Корень объекта:
+- "format": число 1. Обязательно.
+- "id": обязательно. Регулярное выражение ^[a-z0-9][a-z0-9._-]{2,63}$: только строчные латинские буквы, цифры, точка, дефис, подчёркивание, 3–64 символа. Вид "автор.название", например "vasya.certs". Часть до первой точки не может быть con, prn, aux, nul, com1–com9, lpt1–lpt9.
+- "name": название для людей, до 60 символов. Обязательно.
+- "version": semver вида "1.0.0" (можно "1.0.0-beta"). Обязательно. Для нового плагина пиши "1.0.0".
+- "author": автор, до 60 символов. Обязательно.
+- "description": что делает плагин, до 500 символов. Обязательно.
+- "license": обязательно, до 40 символов; одно из: MIT, CC0, CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0, Apache-2.0, BSD-2-Clause, BSD-3-Clause, GPL-3.0, GPL-3.0-or-later, LGPL-3.0, MPL-2.0, Unlicense, ISC. По умолчанию пиши "MIT".
+- "min_app": необязательно, semver минимальной версии приложения. Не указывай, если тебя об этом не просили.
+- "homepage": необязательно, https-адрес страницы плагина, до 300 символов. Не выдумывай: если адреса нет, не пиши поле.
+- "contributes": обязательно. Объект, в котором могут быть массивы "modules", "sites", "themes", "web", "links", "presets" и объект "other". Нужен хотя бы один непустой раздел. Ненужные типы не пиши вовсе. Других разделов не придумывай.
+Весь файл не больше 256 КБ. Строки длиннее лимита обрезаются, а вдвое длиннее лимита считаются ошибкой. Управляющие символы удаляются.
+
+contributes.modules — модули поиска, до 20 штук. Пользователь вводит запрос, приложение делает до 3 запросов к открытому API и показывает строки результата. Поля модуля:
+- "key": обязательно, ^[a-z0-9_]{2,32}$ (строчные латинские буквы, цифры, подчёркивание; без дефиса), уникален внутри плагина.
+- "title": название модуля, до 60. Обязательно.
+- "description": подсказка, до 300. Необязательно.
+- "category": категория, до 40. Необязательно.
+- "input": обязательно, что вводит пользователь: "nick", "email", "domain", "ip", "url", "phone", "text", "hash", "crypto" или "coords".
+- "placeholder": подсказка в поле ввода, до 80. Необязательно.
+- "requests": обязательно, массив из 1–3 запросов.
+
+Запрос (элемент requests):
+- "url": обязательно, до 1000 символов. Адрес запроса с подстановкой {query} — туда приложение вставит ввод пользователя, само закодировав его для адреса (не кодируй и не добавляй кавычки). Других подстановок в адресе запроса нет: только {query}. Если {query} нет вовсе — это предупреждение (запрос не зависит от ввода).
+- "accept": "json" (по умолчанию) или "text".
+- "items": путь к списку результатов в ответе, до 200 символов. Пусто или нет поля — весь ответ целиком как один результат.
+- "map": обязательно, объект с шаблонами "source" (заголовок строки, до 200), "info" (подпись, до 500), "url" (ссылка, до 500). Заполни хотя бы одно из трёх.
+- "kind": "data" (строка данных, по умолчанию) или "link" (результат-ссылка; тогда обязателен map.url).
+- "limit": целое число 1–200, максимум результатов; по умолчанию 50.
+- "not_found": только при "accept": "text" — фраза, по которой ответ считается «не найдено» (без учёта регистра), до 200.
+- "method" можно не писать; если писать — только "GET". Поле "headers" запрещено.
+
+Путь items (простой путь по JSON, не длиннее 16 шагов):
+- "items" — поле items корня;
+- "data.results" — вложенное поле через точку;
+- "items[*]" — пройти по всем элементам массива, каждый элемент станет отдельной строкой результата;
+- "pages[0]" — элемент массива по номеру с нуля;
+- "[*]" — если сам ответ — массив;
+- "data.list[*].owner" — комбинации.
+Без [*] получится один результат. Если путь ничего не нашёл, результатов просто не будет.
+
+Шаблоны map: обычный текст, в который вставляются подстановки в фигурных скобках:
+- {поле} — поле текущего элемента, например {title};
+- {поле.вложенное} — вложенное поле, например {owner.login};
+- {tags[0]} — элемент массива по номеру;
+- {query} — то, что ввёл пользователь;
+- {_} — сам элемент (когда в массиве лежат строки или числа).
+Отсутствующее поле даёт пустую строку. Фигурные скобки не для подстановок писать нельзя, скобки нельзя вкладывать, пустые {} в map нельзя. map.url принимается, только если получится адрес http:// или https://. Строки без ссылки и без подписи при kind "data" пропускаются; при kind "link" пропускаются элементы без адреса.
+При "accept": "text" в шаблонах доступны: {text} (первые 4000 символов ответа), {lines} (массив строк ответа, удобно "items": "lines[*]" и {_}), {status} (код ответа), {url} (адрес запроса). Ответ 404 или ответ, где встречается not_found, означает «не найдено».
+
+contributes.sites — площадки для проверки ника, до 2000 штук:
+- "name": название площадки, до 60. Обязательно.
+- "url": адрес профиля, до 300, ровно одна подстановка {} — место ника, например "https://codeberg.org/{}". {} нельзя ставить в имя хоста или порт. Обязательно.
+- "check": как понять, что ник занят: "status" (по умолчанию: код 200 — профиль есть, 404 — нет), "absent" (профиля нет, если на странице встречается marker), "present" (профиль есть, если на странице встречается marker).
+- "marker": строка-признак до 200 символов, обязательна для "absent" и "present".
+- "category": до 40. Необязательно.
+Используй "status" только для сайтов, которые на несуществующий профиль действительно отвечают 404.
+
+contributes.themes — цветовые темы интерфейса, до 10 штук:
+- "key": ^[a-z0-9_]{2,32}$, уникален в плагине. Обязательно.
+- "name": название, до 40. Обязательно.
+- "vars": обязательно, объект «CSS-переменная → цвет». Разрешены только переменные: --accent, --accent-soft, --accent-line, --bad, --on-accent, --aura-2, --bg, --bg-2, --deep, --panel, --panel-2, --surface, --hover, --line, --line-2, --text, --dim, --muted, --ok, --warn, --link, --glass, --glass-2, --glass-line, --glass-hi.
+Значение — только цвет не длиннее 64 байт: #rgb, #rgba, #rrggbb, #rrggbbaa, rgb(...), rgba(...), hsl(...), hsla(...). Никаких url(), var(), expression, градиентов, слов вроде red и любого другого CSS. Текст (--text) должен хорошо читаться на фоне (--bg, --panel), а --on-accent — на --accent. Незаданные переменные берутся из базовой темы.
+
+contributes.web — ветки каталога-паутины (ссылки на полезные сайты с инструкцией), до 500 веток и до 2000 сайтов во всех ветках:
+- "path": массив из 1–4 строк до 60 символов, например ["Архивы", "Веб-архивы"]. Обязательно.
+- "sites": массив сайтов ветки. Сайт:
+  - "name": до 80, обязательно;
+  - "url": https-адрес сайта, до 500, обязательно (подстановок нет);
+  - "what": что даёт сайт, до 300;
+  - "input": что вводить — строка или массив до 5 значений из: nick, email, domain, url, ip, asn, mac, image, video, audio, file, hash, coords, place, company, crypto, ship, aircraft, keyword, text, none;
+  - "output": что получишь, до 200;
+  - "how": как пользоваться — строка или массив до 5 шагов по 200 символов.
+
+contributes.links — подборка полезных ссылок, до 500 штук. Показывается в составе плагина и в паутине в ветке «Плагины › имя плагина › Ссылки»:
+- "name": название сайта, до 80. Обязательно.
+- "url": https-адрес, до 500. Обязательно. Подстановок нет.
+- "description": чем полезен, до 300. Необязательно.
+- "category": группа, до 40 (станет подветкой в паутине). Необязательно.
+- "input": что вводить на сайте — строка или массив до 5 значений из того же списка, что у web. Необязательно.
+
+contributes.presets — готовые сценарии поиска, до 50 штук. Кнопка «Запустить» открывает модуль с подставленным запросом:
+- "name": название сценария, до 60. Обязательно.
+- "description": что делает, до 300. Необязательно.
+- "module": обязательно, ключ модуля ^[a-z0-9_]{2,32}$: либо "key" модуля из этого же плагина, либо встроенный модуль приложения: fullscan, ip_geo, port_scan, netintel, tor_check, threat, dns, subdomains, whois, ssl, headers, wayback, wayback_subs, favicon, cdn, feeds, dorks, sec_headers, site_struct, github, username_check, username_links, email, phone, coords, address, images, crypto, company. Другие ключи не выдумывай.
+- "query": текст для строки поиска, до 200. Метка {query} в нём — место, куда пользователь впишет своё значение. Необязательно.
+- "deep": true или false (без кавычек) — подробный режим. Необязательно.
+
+contributes.other — «Другое»: объект { ... } с любыми данными JSON (заметки, чек-листы, словари, списки, шаблоны текстов). Не массив и не строка — именно объект. Не больше 64 КБ и не глубже 20 уровней вложенности. Приложение только показывает эти данные деревом и даёт их скопировать или сохранить, ничего не исполняет.
+
+ПРАВИЛА ДЛЯ ВСЕХ АДРЕСОВ (url, homepage, адреса в map.url, sites, web, links)
+- только https://; http, ftp, file, data, javascript и прочие схемы запрещены;
+- порт не указывай (по умолчанию 443); допустимы только 443 и 8443;
+- без логина и пароля в адресе (никаких user:pass@);
+- имя хоста — обычный публичный домен с точкой, латиницей; русские домены записывай в виде xn--...;
+- нельзя: localhost, IP-адреса частных и служебных сетей (10.x, 127.x, 172.16–31.x, 192.168.x, 169.254.x, 100.64.x, ::1, fc00::/7, fe80::/10 и т. п.), хосты без точки, зоны .local, .localhost, .internal, .lan, .home.arpa, .test, .invalid, .onion, .i2p; не используй и выдуманные адреса вроде example.com;
+- лучше не использовать IP-адреса вообще, только домены;
+- без пробелов, обратной косой черты «\» и %-кодов в имени хоста;
+- подстановки {query} и {} не могут стоять в схеме, хосте или порту: они только в пути или параметрах после домена, например https://api.example.org/search?q={query}.
+Приложение отправляет только GET без cookie и без своих заголовков, ждёт ответ до 15 секунд, читает не больше 2 МБ и следует максимум за 3 перенаправлениями.
+
+ПОЛНЫЙ РАБОЧИЙ ПРИМЕР (все четыре типа в одном файле; так должен выглядеть твой ответ — только JSON):
+{
+  "format": 1,
+  "id": "vasya.wiki-pack",
+  "name": "Википедия и архивы",
+  "version": "1.0.0",
+  "author": "vasya",
+  "description": "Поиск статей в русской Википедии, площадка Codeberg, тема «Графит» и ветка со справочниками.",
+  "license": "MIT",
+  "contributes": {
+    "modules": [
+      {
+        "key": "wiki",
+        "title": "Википедия",
+        "description": "Ищет статьи в русской Википедии и даёт ссылки на них.",
+        "category": "Справочники",
+        "input": "text",
+        "placeholder": "например: Москва",
+        "requests": [
+          {
+            "url": "https://ru.wikipedia.org/w/rest.php/v1/search/page?q={query}&amp;limit=8",
+            "accept": "json",
+            "items": "pages[*]",
+            "map": {
+              "source": "{title}",
+              "info": "{description}",
+              "url": "https://ru.wikipedia.org/wiki/{key}"
+            },
+            "kind": "link",
+            "limit": 8
+          }
+        ]
+      }
+    ],
+    "sites": [
+      { "name": "Codeberg", "url": "https://codeberg.org/{}", "check": "status", "category": "Код" }
+    ],
+    "themes": [
+      {
+        "key": "graphite",
+        "name": "Графит",
+        "vars": { "--accent": "#9aa4b2", "--on-accent": "#101216", "--bg": "#101216", "--panel": "#171a20", "--text": "#e6e8ec" }
+      }
+    ],
+    "web": [
+      {
+        "path": ["Справочники", "Энциклопедии"],
+        "sites": [
+          {
+            "name": "Викиданные",
+            "url": "https://www.wikidata.org/",
+            "what": "Открытая база фактов о людях, местах и организациях",
+            "input": ["keyword", "company"],
+            "output": "Карточки с идентификаторами и связями",
+            "how": ["Введите название в поиск", "Откройте карточку и посмотрите утверждения"]
+          }
+        ]
+      }
+    ]
+  }
+}
+ВТОРОЙ ПРИМЕР (ссылки, сценарии и «Другое»):
+{
+  "format": 1,
+  "id": "vasya.domain-kit",
+  "name": "Набор для проверки домена",
+  "version": "1.0.0",
+  "author": "vasya",
+  "description": "Полезные сайты, готовые сценарии и чек-лист для проверки домена.",
+  "license": "CC0",
+  "contributes": {
+    "links": [
+      { "name": "crt.sh", "url": "https://crt.sh/", "description": "Сертификаты и поддомены", "category": "Домены", "input": "domain" },
+      { "name": "Wayback Machine", "url": "https://web.archive.org/", "description": "Старые версии сайта", "category": "Архивы", "input": ["url", "domain"] }
+    ],
+    "presets": [
+      { "name": "DNS-записи", "description": "A, MX, TXT и другие", "module": "dns", "query": "{query}" },
+      { "name": "Владелец домена", "module": "whois", "query": "{query}" }
+    ],
+    "other": {
+      "Чек-лист": ["Кто владелец (WHOIS)", "DNS-записи", "Сертификаты и поддомены", "Старые версии в архиве"],
+      "Совет": "Сохраняйте ссылки на найденное и дату проверки"
+    }
+  }
+}
+
+Пояснение к примеру: API Википедии отвечает {"pages": [{"id": 1, "key": "Москва", "title": "Москва", "description": "столица России", ...}]}, поэтому "items": "pages[*]", а в map используются поля key, title и description.
+
+ПЕРЕД ОТВЕТОМ ПРОВЕРЬ СЕБЯ
+- JSON валиден, без комментариев и лишних запятых;
+- есть format, id, name, version, author, description, license, contributes;
+- id и key подходят под свои регулярные выражения, key уникальны;
+- все адреса https, на реальных публичных доменах, без ключей, без порта, подстановки только после домена;
+- в адресах запросов только {query}, в адресах sites ровно одно {};
+- items и поля в map совпадают с настоящим ответом API;
+- при kind "link" есть map.url; при check "absent"/"present" есть marker;
+- в темах только разрешённые переменные и только цвета;
+- в presets module — ключ своего модуля или встроенного из списка, deep — true/false без кавычек;
+- other — объект { ... }, а не массив или строка, и в нём только данные, без кода;
+- соблюдены лимиты: модулей ≤ 20, запросов в модуле ≤ 3, площадок ≤ 2000, тем ≤ 10, веток ≤ 500, ссылок ≤ 500, сценариев ≤ 50, other ≤ 64 КБ, limit 1–200.
+Ответь только JSON-файлом плагина.</pre>
+<h3 id="советы-к-промту">Советы</h3>
+<ul>
+<li><b>Проверьте результат</b> во вкладке <a href="#upload">«Загрузить»</a>: вставьте ответ ИИ в поле «Или вставьте текст файла». Проверка покажет ошибки с путём к полю.</li>
+<li><b>Откройте адреса API в браузере</b>, подставив своё значение вместо <code>{query}</code>. ИИ иногда выдумывает адреса и названия полей: ответ должен приходить без ключа, а поля — называться так, как в <code>items</code> и <code>map</code>.</li>
+<li><b>Если ИИ ошибся</b>, перешлите ему текст ошибки из проверки (например, <code>contributes.modules[0].requests[0].url: разрешён только https://</code>) или напишите, какого поля нет в ответе API, и попросите исправить только это место.</li>
+<li>Прежде чем публиковать, установите плагин себе и запустите модуль: проверка смотрит на формат, а работает ли API — видно только при запуске.</li>
+<li>Тот же промт лежит в репозитории: <code>docs/PLUGINS-AI-PROMPT.md</code>.</li>
+</ul>
+
+    </article>
+  </section>
+</main>
+
+<footer>
+  <div class="foot-main">
+    <div>
+      <p class="brand-foot">REVENGE<b>OSINT</b></p>
+      <p class="note">Разведка по открытым источникам.</p>
+    </div>
+    <nav class="foot-nav">
+      <a href="index.html">Главная</a>
+      <a href="plugins.html">Плагины</a>
+      <a href="terms.html">Условия</a>
+      <a href="refund.html">Возврат</a>
+      <a href="privacy.html">Конфиденциальность</a>
+    </nav>
+  </div>
+  <p class="disclaimer">
+    Приложение использует только открытые источники. Пользователь отвечает за законность
+    своих действий: сканирование чужих систем без разрешения владельца и слежка за людьми запрещены.
+  </p>
+</footer>
+
+<script type="module" src="plugins-page.js?v=1"></script>
+</body>
+</html>

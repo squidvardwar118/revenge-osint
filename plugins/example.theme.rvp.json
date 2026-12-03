@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "id": "example.theme",
+  "name": "Пример: две темы",
+  "version": "1.0.0",
+  "author": "Revenge OSINT",
+  "description": "Тёмная тема «Океан» и светлая «Песок». Показывает, как задавать цвета через CSS-переменные.",
+  "license": "CC0",
+  "contributes": {
+    "themes": [
+      {
+        "key": "ocean",
+        "name": "Океан",
+        "vars": {
+          "--accent": "#3fa9f5",
+          "--on-accent": "#04121f",
+          "--bg": "#07121c",
+          "--bg-2": "#0a1a28",
+          "--panel": "#0d2132",
+          "--text": "#e3f1fb",
+          "--dim": "#8fb0c7",
+          "--line": "hsl(205 40% 20%)"
+        }
+      },
+      {
+        "key": "sand",
+        "name": "Песок",
+        "vars": {
+          "--accent": "#b4570c",
+          "--on-accent": "#fffaf3",
+          "--bg": "#f6efe4",
+          "--bg-2": "#efe5d4",
+          "--panel": "#fbf6ec",
+          "--text": "#2b2116",
+          "--dim": "rgb(107 92 73)",
+          "--line": "rgba(43, 33, 22, 0.18)"
+        }
+      }
+    ]
+  }
+}

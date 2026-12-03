@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "id": "example.pack",
+  "name": "Пример: комбинированный пакет",
+  "version": "1.0.0",
+  "author": "Revenge OSINT",
+  "description": "Один файл со всеми четырьмя типами: модуль поиска в Википедии, площадка, тема и ветка паутины.",
+  "license": "CC0",
+  "contributes": {
+    "modules": [
+      {
+        "key": "wiki",
+        "title": "Википедия",
+        "description": "Ищет статьи в русской Википедии и даёт ссылки на них.",
+        "category": "Справочники",
+        "input": "text",
+        "requests": [
+          {
+            "url": "https://ru.wikipedia.org/w/rest.php/v1/search/page?q={query}&limit=8",
+            "accept": "json",
+            "items": "pages[*]",
+            "map": {
+              "source": "{title}",
+              "info": "{description}",
+              "url": "https://ru.wikipedia.org/wiki/{key}"
+            },
+            "kind": "link",
+            "limit": 8
+          }
+        ]
+      }
+    ],
+    "sites": [
+      { "name": "Codeberg (пакет)", "url": "https://codeberg.org/{}", "check": "status", "category": "Код" }
+    ],
+    "themes": [
+      {
+        "key": "graphite",
+        "name": "Графит",
+        "vars": { "--accent": "#9aa4b2", "--on-accent": "#101216", "--bg": "#101216", "--panel": "#171a20", "--text": "#e6e8ec" }
+      }
+    ],
+    "web": [
+      {
+        "path": ["Справочники", "Энциклопедии"],
+        "sites": [
+          {
+            "name": "Викиданные",
+            "url": "https://www.wikidata.org/",
+            "what": "Открытая база фактов о людях, местах и организациях",
+            "input": ["keyword", "company"],
+            "output": "Карточки с идентификаторами и связями",
+            "how": ["Введите название в поиск", "Откройте карточку и посмотрите утверждения"]
+          }
+        ]
+      }
+    ]
+  }
+}
