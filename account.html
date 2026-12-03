@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Аккаунт — Revenge OSINT</title>
+<link rel="icon" href="img/logo.png" />
+<link rel="stylesheet" href="style.css?v=250" />
+<link rel="stylesheet" href="profile.css?v=250" />
+<style>
+  .acc { max-width: 440px; margin: 0 auto; padding: 60px 20px 80px; }
+  .acc-card { padding: 30px 28px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+  .acc h1 { margin: 0 0 6px; font-size: 28px; font-weight: 600; }
+  .acc .sub { margin: 0 0 22px; color: var(--dim); font-size: 14px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 22px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; }
+  .tabs button { padding: 10px; border: 0; border-radius: 9px; background: transparent; color: var(--dim); font: inherit; font-size: 14px; cursor: pointer; }
+  .tabs button.on { background: var(--text); color: #000; }
+  .acc label { display: block; margin: 14px 0 6px; color: var(--dim); font-size: 12px; letter-spacing: 0.06em; }
+  .acc input[type=email], .acc input[type=password], .acc input[type=text] {
+    width: 100%; padding: 13px 14px; border: 1px solid var(--line-2); border-radius: 11px;
+    background: #000; color: var(--text); font: inherit; font-size: 15px;
+  }
+  .acc input:focus { outline: none; border-color: var(--text); }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; color: var(--dim); font-size: 13px; line-height: 1.5; }
+  .check input { margin-top: 3px; }
+  .check a, .link { color: var(--text); text-decoration: underline; }
+  .acc .btn { width: 100%; margin-top: 22px; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+  .acc .btn:disabled { opacity: 0.5; cursor: default; }
+  .msg { min-height: 20px; margin-top: 14px; font-size: 13.5px; }
+  .msg.bad { color: #ff8a8a; }
+  .msg.ok { color: #9be39b; }
+  .linkrow { margin-top: 16px; text-align: center; font-size: 13px; }
+  .linkrow button { border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; cursor: pointer; }
+  .prof dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 18px 0; font-size: 14px; }
+  .prof dt { color: var(--dim); }
+  .prof dd { margin: 0; word-break: break-all; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row2 .btn { margin-top: 0; }
+  body.has-profile .acc { max-width: 800px; }
+  .ref-hint { margin: 0 0 16px; padding: 10px 12px; border: 1px dashed var(--line-2); border-radius: 10px; font-size: 13px; color: var(--dim); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="30" height="30" /><span>REVENGE<b>OSINT</b></span></a>
+  <a class="pill" href="index.html#install" style="margin-left:auto">СКАЧАТЬ</a>
+</header>
+
+<main class="acc">
+  
+  <section class="acc-card" id="auth-box">
+    <h1 id="auth-title">Вход</h1>
+    <p class="sub">Аккаунт нужен, чтобы пользоваться приложением на ПК и телефоне.</p>
+    <p class="ref-hint" id="ref-hint" hidden></p>
+    <div class="tabs" role="tablist">
+      <button type="button" class="on" data-mode="in">Вход</button>
+      <button type="button" data-mode="up">Регистрация</button>
+    </div>
+    <form id="auth-form" novalidate>
+      <div id="nick-row" hidden>
+        <label for="nick">НИКНЕЙМ</label>
+        <input type="text" id="nick" maxlength="32" autocomplete="nickname" />
+      </div>
+      <label for="email">ПОЧТА</label>
+      <input type="email" id="email" required autocomplete="email" />
+      <div id="pass-row">
+        <label for="pass">ПАРОЛЬ</label>
+        <input type="password" id="pass" minlength="8" required autocomplete="current-password" />
+      </div>
+      <div class="check" id="consent-row" hidden>
+        <input type="checkbox" id="consent" />
+        <span>Соглашаюсь с <a href="privacy.html" target="_blank">политикой конфиденциальности</a> и даю согласие на обработку почты и никнейма</span>
+      </div>
+      <button type="submit" class="btn" id="submit">Войти</button>
+      <p class="msg" id="msg" role="status"></p>
+    </form>
+    <div class="linkrow"><button type="button" id="forgot">Забыли пароль?</button></div>
+  </section>
+
+  
+  <section class="acc-card" id="newpass-box" hidden>
+    <h1>Новый пароль</h1>
+    <p class="sub">Придумайте пароль не короче 8 символов.</p>
+    <form id="newpass-form" novalidate>
+      <label for="newpass">НОВЫЙ ПАРОЛЬ</label>
+      <input type="password" id="newpass" minlength="8" autocomplete="new-password" />
+      <button type="submit" class="btn">Сохранить</button>
+      <p class="msg" id="msg2" role="status"></p>
+    </form>
+  </section>
+
+  
+  <section class="prof" id="profile-box" hidden>
+    <h1 id="hello">Профиль</h1>
+    <p class="sub">Тот же профиль, что в приложении: уровень растёт с каждым поиском. Почта: <span id="p-email">—</span></p>
+    <div id="profile-root"></div>
+    <div class="row2" style="margin-top:14px;max-width:760px">
+      <a class="btn" href="index.html#install" style="text-align:center">Скачать</a>
+      <button type="button" class="btn ghost" id="logout" style="background:transparent;color:var(--text);border:1px solid var(--line-2)">Выйти</button>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import * as auth from "./auth.js";
+  import { mountProfile } from "./profile-ui.js";
+  import { claimReferral } from "./profile.js";
+
+  // Код из ссылки-приглашения запоминается до входа
+  const refFromUrl = new URLSearchParams(location.search).get("ref");
+  if (refFromUrl) localStorage.setItem("revenge.ref", refFromUrl.toUpperCase());
+  const pendingRef = () => localStorage.getItem("revenge.ref");
+
+  const $ = (id) => document.getElementById(id);
+  const back = location.origin + location.pathname;
+  let mode = "in";
+
+  function say(text, kind = "", where = "msg") {
+    const m = $(where);
+    m.textContent = text;
+    m.className = `msg ${kind}`;
+  }
+
+  // Короткое сообщение внизу экрана
+  function toastSite(text, kind = "") {
+    const t = document.createElement("div");
+    t.textContent = text;
+    t.style.cssText = `position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;padding:12px 18px;border-radius:12px;font-size:14px;
+      background:var(--panel);border:1px solid ${kind === "bad" ? "#ff8a8a" : kind === "ok" ? "#9be39b" : "var(--line-2)"};color:var(--text);max-width:90vw`;
+    document.body.append(t);
+    setTimeout(() => t.remove(), 3800);
+  }
+
+  function setMode(next) {
+    mode = next;
+    document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.mode === next));
+    const up = next === "up";
+    $("auth-title").textContent = up ? "Регистрация" : next === "reset" ? "Сброс пароля" : "Вход";
+    $("nick-row").hidden = !up;
+    $("consent-row").hidden = !up;
+    $("pass-row").hidden = next === "reset";
+    $("pass").autocomplete = up ? "new-password" : "current-password";
+    $("submit").textContent = up ? "Создать аккаунт" : next === "reset" ? "Прислать ссылку" : "Войти";
+    say("");
+  }
+
+  async function showProfile(session) {
+    $("auth-box").hidden = true;
+    $("newpass-box").hidden = true;
+    $("profile-box").hidden = false;
+    document.body.classList.add("has-profile");
+    try {
+      const u = await auth.getUser(session);
+      $("p-email").textContent = u.email;
+    } catch {}
+    const note = (t, k) => toastSite(t, k);
+    mountProfile($("profile-root"), { toast: note });
+    const code = pendingRef();
+    if (code) {
+      try {
+        const r = await claimReferral(code);
+        note(r.text, r.ok ? "ok" : "bad");
+      } catch (e) {
+        note(e.message, "bad");
+      }
+      localStorage.removeItem("revenge.ref");
+    }
+  }
+
+  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+  $("forgot").addEventListener("click", () => setMode("reset"));
+
+  $("auth-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const email = $("email").value.trim();
+    const pass = $("pass").value;
+    if (!email.includes("@")) return say("Проверьте адрес почты", "bad");
+    if (mode !== "reset" && pass.length < 8) return say("Пароль — минимум 8 символов", "bad");
+    if (mode === "up" && !$("consent").checked) return say("Нужно согласие с политикой конфиденциальности", "bad");
+    $("submit").disabled = true;
+    try {
+      if (mode === "in") {
+        await showProfile(await auth.signIn(email, pass));
+      } else if (mode === "up") {
+        const r = await auth.signUp(email, pass, $("nick").value.trim(), back);
+        if (r.confirm) say("Готово! Откройте письмо и подтвердите почту — потом войдите.", "ok");
+        else await showProfile(r.session);
+      } else {
+        await auth.resetPassword(email, back);
+        say("Если такая почта есть, мы прислали ссылку для сброса.", "ok");
+      }
+    } catch (e) {
+      say(e.message, "bad");
+    } finally {
+      $("submit").disabled = false;
+    }
+  });
+
+  $("newpass-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const p = $("newpass").value;
+    if (p.length < 8) return say("Пароль — минимум 8 символов", "bad", "msg2");
+    try {
+      await auth.updatePassword(await auth.currentSession(), p);
+      await showProfile(await auth.currentSession());
+    } catch (e) {
+      say(e.message, "bad", "msg2");
+    }
+  });
+
+  $("logout").addEventListener("click", () => {
+    auth.signOut();
+    $("profile-box").hidden = true;
+    document.body.classList.remove("has-profile");
+    $("auth-box").hidden = false;
+    setMode("in");
+  });
+
+  // Старт: ссылка из письма, сохранённый вход или форма
+  (async () => {
+    if (!auth.configured()) {
+      say("Регистрация откроется совсем скоро.", "");
+      $("submit").disabled = true;
+      return;
+    }
+    const fromMail = auth.sessionFromUrl();
+    if (fromMail?.type === "recovery") {
+      $("auth-box").hidden = true;
+      $("newpass-box").hidden = false;
+      return;
+    }
+    const s = fromMail?.session || (await auth.currentSession());
+    if (s) showProfile(s);
+    if (location.hash === "#up" || (pendingRef() && !s)) setMode("up");
+    if (pendingRef() && !s) {
+      $("ref-hint").hidden = false;
+      $("ref-hint").textContent = `Вас пригласили (код ${pendingRef()}). После регистрации и входа вы оба получите по 150 опыта.`;
+    }
+  })();
+</script>
+</body>
+</html>
