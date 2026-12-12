@@ -1,0 +1,123 @@
+__id__ = "rv_calc"
+__name__ = "Калькулятор"
+__version__ = "1.0.0"
+__author__ = "Revenge OSINT"
+__description__ = "Пример простого экрана: поле ввода, сетка кнопок, история вычислений"
+__icon__ = "rounded:calculate"
+
+import ast
+import operator
+
+# Разрешённые операции: только арифметика. eval() не используем.
+_OPS = {
+    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+    ast.Div: operator.truediv, ast.Mod: operator.mod, ast.Pow: operator.pow,
+    ast.USub: operator.neg, ast.UAdd: operator.pos,
+}
+
+KEYS = [
+    ["7", "8", "9", "÷"],
+    ["4", "5", "6", "×"],
+    ["1", "2", "3", "−"],
+    ["0", ".", "%", "+"],
+    ["(", ")", "^", "⌫"],
+]
+
+
+def calculate(expr):
+    """Безопасное вычисление арифметического выражения через разбор AST."""
+    src = (expr.replace("×", "*").replace("÷", "/").replace("−", "-")
+               .replace("^", "**").replace(",", "."))
+
+    def ev(n):
+        if isinstance(n, ast.Expression):
+            return ev(n.body)
+        if isinstance(n, ast.Constant) and type(n.value) in (int, float):
+            return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in _OPS:
+            a, b = ev(n.left), ev(n.right)
+            if isinstance(n.op, ast.Pow) and abs(b) > 100:
+                raise ValueError("слишком большая степень")
+            return _OPS[type(n.op)](a, b)
+        if isinstance(n, ast.UnaryOp) and type(n.op) in _OPS:
+            return _OPS[type(n.op)](ev(n.operand))
+        raise ValueError("недопустимое выражение")
+
+    value = ev(ast.parse(src, mode="eval"))
+    if isinstance(value, float) and value.is_integer() and abs(value) < 1e15:
+        value = int(value)
+    return value
+
+
+class Calculator(BasePlugin):
+    def __init__(self):
+        super().__init__()
+        self.expr = ""        # то, что набрано
+        self.result = ""      # последний результат или текст ошибки
+        self.error = False
+        self.history = []     # последние вычисления, новые сверху
+
+    def on_plugin_load(self, api):
+        # Вкладка в разделе «Плагины» бокового меню
+        self.add_module("Калькулятор", "Пример плагина Dolphy", icon="rounded:calculate")
+
+    # ---------- колбэки ----------
+    def on_input(self, value):
+        # text_field присылает новую строку целиком
+        self.expr = value or ""
+
+    def press(self, key):
+        if key == "⌫":
+            self.expr = self.expr[:-1]
+        else:
+            self.expr += key
+
+    def key(self, k):
+        # Отдельная функция на каждую кнопку. lambda k=k: нельзя:
+        # хост передаст значение колбэка (None) первым аргументом.
+        return lambda: self.press(k)
+
+    def clear(self):
+        self.expr, self.result, self.error = "", "", False
+
+    def equals(self):
+        if not self.expr.strip():
+            return
+        try:
+            value = calculate(self.expr)
+            self.result, self.error = str(value), False
+            self.history.insert(0, "%s = %s" % (self.expr, value))
+            del self.history[10:]
+        except ZeroDivisionError:
+            self.result, self.error = "Деление на ноль", True
+        except Exception as e:
+            self.result, self.error = "Ошибка: %s" % e, True
+
+    def clear_history(self):
+        self.history = []
+        self.toast("История очищена")
+
+    # ---------- экран ----------
+    def screen_main(self, ui, api, state):
+        grid = [ui.row([ui.button(k, self.key(k), style="tonal") for k in line], spacing=6)
+                for line in KEYS]
+        history = [ui.text(h, style="bodySmall") for h in self.history] or \
+            [ui.text("Пока пусто", style="bodySmall", color="muted")]
+        return ui.scaffold(
+            title="Калькулятор",
+            show_back=False,
+            actions=[ui.top_action("delete", self.clear_history)],
+            content=ui.column([
+                ui.text_field(self.expr, self.on_input, label="Выражение"),
+                ui.text(self.result or " ", style="headlineMedium",
+                        color="error" if self.error else "primary"),
+                ui.column(grid, spacing=6),
+                ui.row([
+                    ui.button("C", self.clear, style="outlined"),
+                    ui.button("=", self.equals),
+                ], spacing=8),
+                ui.divider(),
+                ui.text("История", style="titleSmall"),
+                ui.card(history, padding=12),
+            ], padding=16, spacing=12),
+        )

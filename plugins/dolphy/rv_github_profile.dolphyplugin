@@ -1,0 +1,205 @@
+__id__ = "rv_github_profile"
+__name__ = "GitHub-профиль"
+__version__ = "1.0.0"
+__author__ = "Revenge OSINT"
+__description__ = "Открытые данные профиля GitHub по нику: имя, место, сайт, даты, репозитории"
+__icon__ = "rounded:travel_explore"
+__permissions__ = ["network", "files"]
+
+import json
+import re
+import urllib.parse
+
+API = "https://api.github.com"
+HEADERS = json.dumps({"Accept": "application/vnd.github+json", "User-Agent": "RevengeOSINT-plugin"})
+LOGIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
+
+# Настройки по умолчанию: одни и те же значения в registerSettings и в get_setting
+DEFAULTS = {"show_avatar": True, "show_repos": True, "repo_count": 10, "skip_forks": True}
+
+
+class GithubProfile(BasePlugin):
+    def __init__(self):
+        super().__init__()
+        self.login = ""
+        self.loading = False
+        self.error = ""
+        self.user = None      # ответ /users/<login>
+        self.repos = []       # ответ /users/<login>/repos
+        self.seq = 0          # номер запроса: поздние ответы старых запросов отбрасываем
+
+    def on_plugin_load(self, api):
+        self.add_module("GitHub-профиль", "Открытые данные профиля по нику", icon="rounded:travel_explore")
+        api.registerSettings("Поиск", [
+            {"type": "header", "title": "Что показывать"},
+            {"type": "switch", "key": "show_avatar", "title": "Аватар", "subtitle": "Картинка профиля",
+             "default": DEFAULTS["show_avatar"]},
+            {"type": "switch", "key": "show_repos", "title": "Репозитории",
+             "subtitle": "Второй запрос к API", "default": DEFAULTS["show_repos"]},
+            {"type": "switch", "key": "skip_forks", "title": "Без форков", "subtitle": "",
+             "default": DEFAULTS["skip_forks"]},
+            {"type": "slider", "key": "repo_count", "title": "Сколько репозиториев", "subtitle": "",
+             "min": 1, "max": 30, "default": DEFAULTS["repo_count"], "steps": 28},
+            {"type": "nav", "title": "О плагине", "subtitle": "Источник данных и лимиты",
+             "icon": "info", "screen": "about"},
+        ])
+
+    def opt(self, key):
+        return self.get_setting(key, DEFAULTS[key])
+
+    # ---------- сеть ----------
+    def get_json(self, path, done):
+        """Асинхронный GET к API: колбэк получит (status, данные или None)."""
+        seq = self.seq
+
+        def cb(raw):
+            if seq != self.seq:
+                return  # пользователь уже ищет другое
+            res = json.loads(raw)
+            data = None
+            if res.get("ok"):
+                try:
+                    data = json.loads(res.get("body") or "null")
+                except ValueError:
+                    data = None
+            done(res.get("status", 0), data, res.get("error", ""))
+            self.refresh()  # ответ пришёл вне колбэка UI — просим перерисовать экран
+
+        self.api.getDevice().httpRequest("GET", API + path, None, HEADERS, cb)
+
+    def search(self):
+        login = self.login.strip().lstrip("@")
+        if not LOGIN_RE.match(login):
+            self.error = "Ник GitHub: латиница, цифры и дефис, до 39 символов"
+            return
+        self.seq += 1
+        self.loading, self.error, self.user, self.repos = True, "", None, []
+        self.get_json("/users/" + urllib.parse.quote(login), self.on_user)
+
+    def on_user(self, status, data, err):
+        if status == 200 and isinstance(data, dict):
+            self.user = data
+            if self.opt("show_repos"):
+                count = int(self.opt("repo_count"))
+                q = urllib.parse.urlencode({"per_page": min(100, count * 2), "sort": "updated"})
+                self.get_json("/users/%s/repos?%s" % (urllib.parse.quote(data["login"]), q), self.on_repos)
+                return
+        elif status == 404:
+            self.error = "Пользователь не найден"
+        elif status in (403, 429):
+            self.error = "Лимит GitHub API исчерпан (60 запросов в час без ключа). Попробуйте позже"
+        else:
+            self.error = "Ошибка запроса: HTTP %s %s" % (status, err)
+        self.loading = False
+
+    def on_repos(self, status, data, err):
+        self.loading = False
+        if status != 200 or not isinstance(data, list):
+            self.error = "Репозитории не загрузились: HTTP %s" % status
+            return
+        if self.opt("skip_forks"):
+            data = [r for r in data if not r.get("fork")]
+        self.repos = data[:int(self.opt("repo_count"))]
+
+    # ---------- действия ----------
+    def on_login(self, value):
+        self.login = value or ""
+
+    def report(self):
+        u = self.user or {}
+        lines = ["GitHub: %s" % u.get("html_url", "")]
+        for key, title in FIELDS:
+            if u.get(key) not in (None, ""):
+                lines.append("%s: %s" % (title, u.get(key)))
+        for r in self.repos:
+            lines.append("repo: %s (★%s) %s" % (r.get("full_name"), r.get("stargazers_count", 0), r.get("html_url")))
+        return "\n".join(lines)
+
+    def copy(self):
+        self.api.getAndroid().clipboardSet(self.report())
+        self.toast("Отчёт скопирован")
+
+    def save(self):
+        path = "reports/github_%s.txt" % self.user["login"]
+        ok = self.api.getAndroid().filesWrite(path, self.report())
+        self.toast("Сохранено: Плагины → Dolphy → «Папка» → " + path if ok else "Не удалось сохранить")
+
+    def link(self, url):
+        # Фабрика колбэков: копирует ссылку в буфер обмена (lambda url=url: здесь нельзя)
+        def copy_link():
+            self.api.getAndroid().clipboardSet(url)
+            self.toast("Ссылка скопирована: " + url)
+        return copy_link
+
+    # ---------- экраны ----------
+    def screen_main(self, ui, api, state):
+        body = [
+            ui.text("Только открытые данные из публичного API GitHub.", style="bodySmall", color="muted"),
+            ui.text_field(self.login, self.on_login, label="Ник на GitHub"),
+            ui.button("Найти", self.search, enabled=not self.loading),
+        ]
+        if self.loading:
+            body.append(ui.linear_progress())
+        if self.error:
+            body.append(ui.text(self.error, color="error"))
+        if self.user:
+            body += self.profile(ui)
+        return ui.scaffold(
+            title="GitHub-профиль",
+            show_back=False,
+            actions=[ui.top_action("info", lambda: self.navigate("about"))],
+            content=ui.column(body, padding=16, spacing=12),
+        )
+
+    def profile(self, ui):
+        u = self.user
+        head = [ui.text(u.get("name") or u["login"], style="titleLarge"),
+                ui.text("@" + u["login"], color="muted")]
+        if self.opt("show_avatar") and u.get("avatar_url"):
+            head.insert(0, ui.image(u["avatar_url"], width=96, height=96, scale="crop", corner_radius=48))
+        rows = [ui.function_row(title, str(u.get(key)), icon=icon)
+                for key, title, icon in FIELDS_ICONS if u.get(key) not in (None, "")]
+        out = [
+            ui.card(head, padding=16),
+            ui.segmented_list(rows),
+            ui.row([
+                ui.button("Ссылка на профиль", self.link(u["html_url"]), style="outlined"),
+                ui.button("Копировать отчёт", self.copy, style="tonal"),
+                ui.button("Сохранить .txt", self.save, style="tonal"),
+            ], spacing=8),
+        ]
+        if self.repos:
+            out.append(ui.text("Репозитории (%d)" % len(self.repos), style="titleMedium"))
+            out.append(ui.segmented_list([
+                ui.function_row(r.get("name", ""),
+                                "★ %s · %s" % (r.get("stargazers_count", 0), r.get("description") or "без описания"),
+                                icon="code", on_click=self.link(r.get("html_url", "")))
+                for r in self.repos
+            ]))
+        return out
+
+    def screen_about(self, ui, api, state):
+        return ui.scaffold(
+            title="О плагине",
+            content=ui.column([
+                ui.text("Источник: публичный REST API GitHub (api.github.com), без ключа.", style="bodyLarge"),
+                ui.text("Лимит: 60 запросов в час с одного IP. Поиск с репозиториями тратит 2 запроса."),
+                ui.text("Плагин показывает только то, что пользователь сам опубликовал в профиле."),
+                ui.text("Документация: https://docs.github.com/rest/users/users", style="bodySmall",
+                        color="muted"),
+            ], padding=16, spacing=10),
+        )
+
+
+FIELDS_ICONS = [
+    ("company", "Компания", "badge"),
+    ("location", "Место", "public"),
+    ("blog", "Сайт", "language"),
+    ("twitter_username", "X (Twitter)", "person"),
+    ("public_repos", "Публичных репозиториев", "code"),
+    ("followers", "Подписчиков", "person"),
+    ("created_at", "Аккаунт создан", "schedule"),
+    ("updated_at", "Обновлён", "update"),
+    ("bio", "О себе", "description"),
+]
+FIELDS = [(k, t) for k, t, _ in FIELDS_ICONS]

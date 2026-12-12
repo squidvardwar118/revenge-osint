@@ -1,0 +1,58 @@
+__id__ = "rv_textlib"
+__name__ = "Text Lib"
+__version__ = "1.0.0"
+__author__ = "Revenge OSINT"
+__description__ = "Библиотека: хэши, Base64/hex и статистика текста для других плагинов"
+__icon__ = "rounded:library_books"
+__library__ = True
+
+# Библиотека не добавляет вкладок. Другие плагины берут её функции так:
+#     __dependencies__ = ["rv_textlib"]
+#     import dolphy_plugin_rv_textlib as textlib
+# или вызывают сервис text.stats через self.call_service(...).
+
+import base64
+import binascii
+import hashlib
+
+ALGORITHMS = ("md5", "sha1", "sha256", "sha512")
+
+
+def digest(text, algorithm="sha256"):
+    """Хэш строки (UTF-8) в hex."""
+    algorithm = str(algorithm).lower().replace("-", "")
+    if algorithm not in ALGORITHMS:
+        raise ValueError("неизвестный алгоритм: " + algorithm)
+    return hashlib.new(algorithm, str(text).encode("utf-8")).hexdigest()
+
+
+def to_base64(text):
+    return base64.b64encode(str(text).encode("utf-8")).decode("ascii")
+
+
+def from_base64(text):
+    """Декодирование Base64; None — если это не Base64."""
+    try:
+        return base64.b64decode(str(text).strip(), validate=True).decode("utf-8", "replace")
+    except (binascii.Error, ValueError):
+        return None
+
+
+def to_hex(text):
+    return str(text).encode("utf-8").hex()
+
+
+def stats(text):
+    text = str(text)
+    return {"chars": len(text), "words": len(text.split()), "lines": text.count("\n") + 1 if text else 0,
+            "bytes": len(text.encode("utf-8"))}
+
+
+class TextLib(BasePlugin):
+    def on_plugin_load(self, api):
+        # Сервис для тех, кто не хочет импортировать модуль напрямую
+        self.provide_service("text.stats")
+
+    # service_<сервис>_<операция>: точки и прочие символы заменяются на «_»
+    def service_text_stats_count(self, payload):
+        return stats((payload or {}).get("text", ""))

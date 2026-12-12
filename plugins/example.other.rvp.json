@@ -1,0 +1,65 @@
+{
+  "format": 1,
+  "id": "example.other",
+  "name": "Пример: ссылки, сценарии и заметки",
+  "version": "1.0.0",
+  "author": "Revenge OSINT",
+  "description": "Тип «Другое»: подборка полезных ссылок, готовые сценарии поиска встроенными модулями и заметки с чек-листом. Исполняемого кода нет — только данные.",
+  "license": "CC0",
+  "contributes": {
+    "links": [
+      {
+        "name": "Wayback Machine",
+        "url": "https://web.archive.org/",
+        "description": "Копии сайтов за разные годы",
+        "category": "Архивы",
+        "input": ["url", "domain"]
+      },
+      {
+        "name": "crt.sh",
+        "url": "https://crt.sh/",
+        "description": "Журнал выданных SSL-сертификатов: поддомены и даты",
+        "category": "Домены",
+        "input": "domain"
+      },
+      {
+        "name": "OpenStreetMap",
+        "url": "https://www.openstreetmap.org/",
+        "description": "Открытая карта мира",
+        "category": "Карты",
+        "input": ["place", "coords"]
+      }
+    ],
+    "presets": [
+      {
+        "name": "DNS-записи домена",
+        "description": "A, MX, TXT и другие записи",
+        "module": "dns",
+        "query": "example.com"
+      },
+      {
+        "name": "Где живёт IP",
+        "description": "Страна, город и провайдер адреса",
+        "module": "ip_geo",
+        "query": "{query}"
+      },
+      {
+        "name": "Ссылки на профили по нику",
+        "module": "username_links",
+        "query": "{query}"
+      }
+    ],
+    "other": {
+      "Чек-лист проверки домена": [
+        "Кто владелец (WHOIS)",
+        "DNS-записи и почтовые серверы",
+        "Сертификаты и поддомены (crt.sh)",
+        "Старые версии сайта в архиве"
+      ],
+      "Заметки": {
+        "Совет": "Сохраняйте ссылки на найденное и дату проверки",
+        "Важно": "Проверяйте только открытые данные"
+      }
+    }
+  }
+}

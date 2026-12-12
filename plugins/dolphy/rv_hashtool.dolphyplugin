@@ -1,0 +1,75 @@
+__id__ = "rv_hashtool"
+__name__ = "Хэши и кодировки"
+__version__ = "1.0.0"
+__author__ = "Revenge OSINT"
+__description__ = "Хэши MD5/SHA, Base64 и hex для текста. Пример плагина с библиотекой"
+__icon__ = "rounded:code"
+__dependencies__ = ["rv_textlib"]
+
+# Модуль библиотеки уже загружен: приложение запускает библиотеки раньше зависимых плагинов
+import dolphy_plugin_rv_textlib as textlib
+
+MODES = [("hash", "Хэш"), ("b64", "Base64"), ("unb64", "Из Base64"), ("hex", "Hex")]
+
+
+class HashTool(BasePlugin):
+    def __init__(self):
+        super().__init__()
+        self.text = ""
+        self.mode = "hash"
+        self.algorithm = "sha256"
+        self.info = None
+
+    def on_plugin_load(self, api):
+        self.add_module("Хэши и кодировки", "MD5, SHA, Base64, hex", icon="rounded:code")
+        self.algorithm = self.get_setting("algorithm", "sha256")
+
+    def on_text(self, value):
+        self.text = value or ""
+        # Межплагинный сервис библиотеки (расширение Revenge)
+        self.info = self.call_service("text.stats", "count", {"text": self.text})
+
+    def on_mode(self, value):
+        self.mode = value
+
+    def on_algorithm(self, value):
+        self.algorithm = value
+        self.set_setting("algorithm", value)  # запомнить выбор между запусками
+
+    def result(self):
+        if not self.text:
+            return ""
+        if self.mode == "hash":
+            return textlib.digest(self.text, self.algorithm)
+        if self.mode == "b64":
+            return textlib.to_base64(self.text)
+        if self.mode == "unb64":
+            decoded = textlib.from_base64(self.text)
+            return "Это не Base64" if decoded is None else decoded
+        return textlib.to_hex(self.text)
+
+    def copy(self):
+        self.api.getAndroid().clipboardSet(self.result())
+        self.toast("Скопировано")
+
+    def screen_main(self, ui, api, state):
+        out = self.result()
+        items = [
+            ui.text_field(self.text, self.on_text, label="Текст", single_line=False),
+            ui.button_group(MODES, selected=self.mode, on_select=self.on_mode),
+        ]
+        if self.mode == "hash":
+            items.append(ui.dropdown(textlib.ALGORITHMS, selected=self.algorithm,
+                                     on_select=self.on_algorithm, label="Алгоритм"))
+        items.append(ui.card([
+            ui.text("Результат", style="labelMedium", color="muted"),
+            ui.text(out or "—", style="bodyLarge"),
+        ], padding=12))
+        if self.info:
+            items.append(ui.text("Символов: {chars} · слов: {words} · строк: {lines} · байт: {bytes}"
+                                 .format(**self.info), style="bodySmall", color="muted"))
+        items.append(ui.button("Скопировать результат", self.copy, style="tonal", enabled=bool(out)))
+        items.append(ui.text("Библиотека: %s" % ", ".join(api.getDependencies()), style="labelSmall",
+                             color="muted"))
+        return ui.scaffold(title="Хэши и кодировки", show_back=False,
+                           content=ui.column(items, padding=16, spacing=12))

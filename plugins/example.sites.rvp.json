@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "example.sites",
+  "name": "Пример: площадки для ников",
+  "version": "1.0.0",
+  "author": "Revenge OSINT",
+  "description": "Три площадки для разработчиков: приложение проверит, занят ли ник, по коду ответа страницы профиля.",
+  "license": "CC0",
+  "contributes": {
+    "sites": [
+      { "name": "GitHub (пример)", "url": "https://github.com/{}", "check": "status", "category": "Код" },
+      { "name": "Codeberg (пример)", "url": "https://codeberg.org/{}", "check": "status", "category": "Код" },
+      { "name": "DEV Community (пример)", "url": "https://dev.to/{}", "check": "status", "category": "Блоги" }
+    ]
+  }
+}

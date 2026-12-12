@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Плагины — Revenge OSINT</title>
+<meta name="description" content="Плагины Revenge OSINT: каталог модулей, площадок, тем и веток паутины, загрузка своего плагина с проверкой, руководство для авторов и готовый промт для ИИ." />
+<link rel="icon" href="img/logo.png" />
+<link rel="stylesheet" href="style.css?v=260" />
+<style>
+  /* Хаб плагинов: вкладки, карточки, отчёт проверки */
+  .hub { max-width: var(--max); margin: 0 auto; padding: 48px max(20px, env(safe-area-inset-left, 0px)) 80px; }
+  .hub-head h1 { margin: 0 0 8px; font-size: 34px; font-weight: 600; }
+  .hub-head p { margin: 0; color: var(--dim); max-width: 70ch; }
+  .hub-tabs { position: sticky; top: 67px; z-index: 5; display: flex; gap: 6px; margin: 28px 0 26px; padding: 5px; overflow-x: auto;
+    border: 1px solid var(--line); border-radius: 14px; background: #000000e6; backdrop-filter: blur(10px); scrollbar-width: none; }
+  .hub-tabs::-webkit-scrollbar { display: none; }
+  .hub-tabs a { flex: 0 0 auto; padding: 9px 18px; border: 1px solid transparent; line-height: 1.3; border-radius: 10px; color: var(--dim); font-size: 14px; white-space: nowrap; transition: color .2s var(--ease), background .2s var(--ease); }
+  .hub-tabs a:hover { color: var(--text); }
+  .hub-tabs a.on { background: var(--text); color: #000; }
+  .hub-tabs a.ai-tab { margin-left: auto; border: 1px dashed var(--line-2); }
+  .hub-tabs a.ai-tab.on { border-color: var(--text); }
+  .count { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 99px; background: #ff4d57; color: #fff; font-size: 11.5px; text-align: center; }
+  .hub h2 { margin: 0 0 12px; font-size: 20px; font-weight: 600; }
+
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .bar .grow { flex: 1 1 240px; }
+  .inp { width: 100%; padding: 11px 14px; border: 1px solid var(--line-2); border-radius: 11px; background: #000; color: var(--text); font: inherit; font-size: 14.5px; }
+  .inp:focus { outline: none; border-color: var(--text); }
+  textarea.inp { min-height: 140px; resize: vertical; font-family: var(--mono); font-size: 12.5px; line-height: 1.5; }
+  .b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border: 1px solid var(--text); border-radius: 999px;
+    background: var(--text); color: #000; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: opacity .2s var(--ease), border-color .2s var(--ease); }
+  .b:hover { opacity: .88; }
+  .b:disabled { opacity: .4; cursor: default; }
+  .b.ghost { background: transparent; color: var(--text); border-color: var(--line-2); font-weight: 400; }
+  .b.ghost:hover { border-color: var(--text); opacity: 1; }
+  .b.danger { color: #ff8a8a; border-color: #ff8a8a55; }
+  .b.danger:hover { border-color: #ff8a8a; }
+  .hint { margin: 0 0 18px; padding: 12px 14px; border: 1px dashed var(--line-2); border-radius: 12px; color: var(--dim); font-size: 13.5px; }
+  .hint b { color: var(--text); font-weight: 500; }
+  .state { margin: 6px 0 14px; color: var(--muted); font-size: 13.5px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .cards.wide { grid-template-columns: 1fr; }
+  .card, .box { padding: 20px 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); min-width: 0; }
+  .card h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .card h3 small { margin-left: 4px; color: var(--dim); font-weight: 400; font-size: 13px; }
+  .meta { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+  .desc { margin: 0 0 12px; color: #cfcfd4; font-size: 14px; overflow-wrap: anywhere; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tag { padding: 3px 10px; border: 1px solid var(--line-2); border-radius: 99px; color: var(--dim); font-size: 12px; }
+  .tag.pending { color: #ffc94d; border-color: #ffc94d55; }
+  .tag.approved { color: #9be39b; border-color: #9be39b55; }
+  .tag.rejected { color: #ff8a8a; border-color: #ff8a8a55; }
+  .tag.new { color: #4da3ff; border-color: #4da3ff55; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .msg { min-height: 0; margin: 10px 0 0; font-size: 13.5px; }
+  .msg:empty { display: none; }
+  .msg.bad { color: #ff8a8a; }
+  .msg.ok { color: #9be39b; }
+  .small { color: var(--dim); font-size: 12.5px; }
+  .mono { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+
+  .comp { margin: 4px 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #000; font-size: 13.5px; }
+  .comp h4 { margin: 10px 0 6px; font-size: 13px; color: var(--text); font-weight: 600; }
+  .comp h4:first-child { margin-top: 0; }
+  .comp ul { margin: 0; padding-left: 18px; }
+  .comp li, .comp p { margin: 0 0 4px; color: #cfcfd4; overflow-wrap: anywhere; }
+  .comp a { text-decoration: underline; }
+  .comp .tree { max-height: 360px; overflow: auto; margin: 6px 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 12.5px; }
+  .comp .tree ul { padding-left: 14px; list-style: none; }
+  .comp .tree > ul { padding-left: 0; }
+  .comp .tree summary { cursor: pointer; }
+  .comp .tk { color: var(--dim); font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .comp .tv { white-space: pre-wrap; }
+  .comp .tv.number, .comp .tv.boolean { font-family: ui-monospace, Consolas, monospace; }
+  .comp .tv.null { color: var(--dim); font-style: italic; }
+  .theme { display: inline-flex; align-items: center; gap: 4px; margin: 0 10px 6px 0; }
+  .theme i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line-2); }
+
+  .up-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+  .drop { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 34px 18px; border: 1.5px dashed var(--line-2); border-radius: 14px; text-align: center; color: var(--dim); transition: border-color .2s var(--ease), background .2s var(--ease); }
+  .drop.over { border-color: var(--text); background: #ffffff08; }
+  .drop b { color: var(--text); font-weight: 500; }
+  .paste { margin-top: 12px; }
+  .paste summary { cursor: pointer; color: var(--dim); font-size: 13.5px; }
+  .paste textarea { margin-top: 10px; }
+  .report { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 12px; background: #000; }
+  .report.ok { border-color: #9be39b55; }
+  .report.bad { border-color: #ff8a8a66; }
+  .report > b { display: block; margin-bottom: 4px; }
+  .report.ok > b { color: #9be39b; }
+  .report.bad > b { color: #ff8a8a; }
+  .report ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+  .report li { margin-bottom: 4px; overflow-wrap: anywhere; }
+  .errs li { color: #ffb4b4; }
+  .warns li { color: #ffd98a; }
+  .report details { margin-top: 8px; }
+  .report summary { cursor: pointer; color: #ffd98a; font-size: 13px; }
+  .report .comp { margin-top: 12px; }
+  .rules ul { margin: 8px 0 14px; padding-left: 18px; color: #cfcfd4; font-size: 14px; }
+  .rules li { margin-bottom: 5px; }
+  .rules p { margin: 0 0 8px; color: var(--dim); font-size: 13.5px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 16px; color: #cfcfd4; font-size: 14px; line-height: 1.5; cursor: pointer; }
+  .check input { margin-top: 4px; flex: 0 0 auto; }
+  .mine { margin-top: 26px; }
+  .note-mod { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid #ff8a8a; background: #ff8a8a0d; color: #ffd0d0; font-size: 13.5px; overflow-wrap: anywhere; }
+
+  .mod-sec { margin: 12px 0; }
+  .mod-sec > h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .mod-sec ul { margin: 0; padding-left: 18px; font-size: 13px; color: #cfcfd4; }
+  .mod-sec li { margin-bottom: 3px; overflow-wrap: anywhere; }
+  .urls { max-height: 260px; overflow: auto; padding: 10px 12px 10px 28px !important; border: 1px solid var(--line); border-radius: 10px; background: #000; }
+  .urls a { text-decoration: underline; }
+  .urls .where { color: var(--muted); margin-right: 6px; font-family: var(--sans); }
+  pre.json { max-height: 420px; overflow: auto; margin: 8px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #000;
+    font-family: var(--mono); font-size: 12px; line-height: 1.5; color: #e8e8ec; white-space: pre; }
+  .mod-note { margin-top: 12px; }
+
+  /* Руководство */
+  .doc { max-width: 860px; line-height: 1.7; }
+  .doc h1 { font-size: 30px; font-weight: 600; margin-top: 0; }
+  .doc h2 { margin-top: 44px; font-size: 22px; scroll-margin-top: 140px; }
+  .doc h3 { margin-top: 28px; font-size: 17px; scroll-margin-top: 140px; }
+  .doc p, .doc li, .doc td, .doc th { color: #cfcfd4; font-size: 15px; }
+  .doc a { text-decoration: underline; }
+  .doc hr { border: 0; border-top: 1px solid rgba(255,255,255,.12); margin: 36px 0; }
+  .doc code { font-family: var(--mono); font-size: 13px; background: rgba(255,255,255,.07); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+  .doc pre { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 16px 18px; overflow-x: auto; line-height: 1.55; }
+  .doc pre code { background: none; padding: 0; font-size: 13px; color: #e8e8ec; overflow-wrap: normal; }
+  .doc .tbl { overflow-x: auto; margin: 16px 0; }
+  .doc table { border-collapse: collapse; width: 100%; }
+  .doc th, .doc td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .doc th { color: #fff; font-weight: 600; white-space: nowrap; }
+  .doc .ai-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 18px 0 12px; }
+  .doc .ai-bar .small { font-size: 13.5px; }
+  .doc pre.ai-prompt { max-height: 520px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 12.5px; color: #e8e8ec; }
+
+  @media (max-width: 980px) {
+    .top .ghost-pill { margin-left: auto; }
+  }
+  @media (max-width: 860px) {
+    .up-grid { grid-template-columns: 1fr; }
+    .cards { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .hub { padding-top: 30px; }
+    .hub-head h1 { font-size: 27px; }
+    .hub-tabs { top: 59px; margin: 20px -6px 20px; }
+    .hub-tabs a { padding: 9px 13px; font-size: 13.5px; }
+    .hub-tabs a.ai-tab { margin-left: 0; }
+    .top .pill:not(.ghost-pill) { display: none; }
+    .card, .box { padding: 16px; }
+    .acts .b { flex: 1 1 auto; }
+    .doc h2, .doc h3 { scroll-margin-top: 130px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="30" height="30" /><span>REVENGE<b>OSINT</b></span></a>
+  <nav>
+    <a href="index.html">ГЛАВНАЯ</a>
+    <a href="plugins.html" class="live" aria-current="page">ПЛАГИНЫ</a>
+  </nav>
+  <a class="pill ghost-pill" href="account.html?next=plugins" id="acc-pill">ВОЙТИ</a>
+  <a class="pill" href="index.html#install">СКАЧАТЬ</a>
+</header>
+
+<main class="hub">
+  <div class="hub-head">
+    <h1>Плагины</h1>
+    <p>Модули поиска, площадки для ников, темы, ветки паутины, подборки ссылок, готовые сценарии и «Другое» от сообщества. Плагин — это файл-описание без программного кода: приложение само делает запросы по строгим правилам безопасности.</p>
+  </div>
+
+  <nav class="hub-tabs" aria-label="Разделы">
+    <a href="#catalog" data-tab="catalog">Каталог</a>
+    <a href="#upload" data-tab="upload">Загрузить</a>
+    <a href="#moderation" data-tab="moderation" id="tab-moderation" hidden>Модерация<span class="count" id="mod-count" hidden></span></a>
+    <a href="#guide" data-tab="guide">Гайд</a>
+    <a href="#ai" data-tab="ai" class="ai-tab">Промт для ИИ</a>
+  </nav>
+
+  
+  <section data-panel="catalog" aria-label="Каталог">
+    <div class="bar">
+      <input type="search" class="inp grow" id="cat-q" placeholder="Поиск: название, автор, id, описание" aria-label="Поиск плагина" />
+      <select class="inp" id="cat-kind" aria-label="Тип плагина" style="width:auto">
+        <option value="">Все типы</option>
+        <option value="modules">Модули</option>
+        <option value="sites">Площадки для ников</option>
+        <option value="themes">Темы</option>
+        <option value="web">Ветки паутины</option>
+        <option value="links">Ссылки</option>
+        <option value="presets">Сценарии</option>
+        <option value="other">Другое</option>
+      </select>
+      <button type="button" class="b ghost" id="cat-reload">Обновить</button>
+    </div>
+    <p class="hint"><b>Как установить:</b> скачайте файл и откройте приложение → «Плагины» → «Загрузить» → «Выбрать файл…». Или найдите этот плагин в каталоге приложения: там он ставится и обновляется одной кнопкой.</p>
+    <p class="state" id="cat-state">Загружаем каталог…</p>
+    <div class="cards" id="cat-list"></div>
+  </section>
+
+  
+  <section data-panel="upload" aria-label="Загрузить" hidden>
+    <div class="up-grid">
+      <div class="box">
+        <h2>Файл плагина</h2>
+        <div class="drop" id="drop">
+          <b>Перетащите сюда файл *.rvp.json</b>
+          <span>или</span>
+          <button type="button" class="b" id="pick">Выбрать файл…</button>
+          <input type="file" id="file" accept=".json,application/json" hidden />
+          <span class="small">Файл сразу проверяется прямо в браузере и никуда не отправляется, пока вы не нажмёте «Отправить на проверку».</span>
+        </div>
+        <details class="paste">
+          <summary>Или вставьте текст файла (например, ответ ИИ)</summary>
+          <textarea class="inp" id="paste" spellcheck="false" placeholder='{ "format": 1, "id": "…", … }'></textarea>
+        </details>
+        <div id="report"></div>
+      </div>
+      <aside class="box rules">
+        <h2>Правила каталога</h2>
+        <p>Каталог — для открытых источников и безобидных удобств. После проверки модератором плагин увидят все пользователи сайта и приложения.</p>
+        <p><b>Не принимаются:</b></p>
+        <ul id="forbidden"></ul>
+        <p>Запросы — только к открытым источникам: нельзя обходить платный доступ, авторизацию и ограничения сервисов. Описание должно честно соответствовать содержимому, а чужие плагины можно публиковать только с разрешения автора.</p>
+        <p>Новая версия того же плагина тоже проходит проверку; пока она ждёт, в каталоге остаётся прежняя.</p>
+      </aside>
+    </div>
+
+    <div class="box">
+      <h2>Отправить в каталог</h2>
+      <div id="send-login" hidden>
+        <p class="small" style="margin:0 0 14px">Публиковать могут только вошедшие пользователи. Проверить файл можно и без входа.</p>
+        <a class="b" href="account.html?next=upload">Войти или зарегистрироваться</a>
+      </div>
+      <div id="send-form" hidden>
+        <label class="check"><input type="checkbox" id="agree" /> <span>Я автор плагина или имею право его публиковать, плагин соответствует правилам каталога, а запросы идут только к открытым источникам.</span></label>
+        <button type="button" class="b" id="send" disabled>Отправить на проверку</button>
+        <p class="small" id="send-hint" style="margin:10px 0 0"></p>
+        <p class="msg" id="send-msg" role="status"></p>
+      </div>
+    </div>
+
+    <div class="mine" id="mine-box" hidden>
+      <div class="bar"><h2 style="margin:0">Мои плагины</h2><button type="button" class="b ghost" id="mine-reload">Обновить</button></div>
+      <p class="state" id="mine-state"></p>
+      <div class="cards wide" id="mine-list"></div>
+    </div>
+  </section>
+
+  
+  <section data-panel="moderation" aria-label="Модерация" hidden>
+    <div class="bar">
+      <span class="state grow" id="mod-state" style="margin:0">Проверяем доступ…</span>
+      <button type="button" class="b ghost" id="mod-reload" hidden>Обновить</button>
+    </div>
+    <p class="hint" id="mod-hint" hidden>Одобренный плагин сразу появляется в каталоге сайта и приложения: они читают одну таблицу. При отказе комментарий обязателен — автор увидит его у себя.</p>
+    <div class="cards wide" id="mod-list"></div>
+  </section>
+
+  
+  <section data-panel="guide" aria-label="Гайд" id="p-guide" hidden>
+    <article class="doc">
+
+<p>Плагин добавляет в Revenge OSINT новую вкладку: свой инструмент с экраном, кнопками и полями, запросы к открытым API, работу с файлами. Основная система плагинов совместима с Android-приложением Dolphy: плагин — это <b>один файл на Python</b> с расширением <code>.dolphyplugin</code>. Приложение для Windows запускает его во встроенном Python 3.11 и рисует его интерфейс у себя.</p>
+<p>Есть и <b>простые плагины</b> <code>*.rvp.json</code> — описания без кода: модули поиска, площадки для ников, темы, ветки паутины. Только их принимает вкладка <a href="#upload">«Загрузить»</a> и каталог этого сайта.</p>
+<div class="tbl"><table><thead><tr><th></th><th>Плагин <code>.dolphyplugin</code></th><th>Простой плагин <code>*.rvp.json</code></th></tr></thead><tbody><tr><td>Что внутри</td><td>Код на Python: свой интерфейс, состояние, потоки, сеть, файлы</td><td>JSON-описание без кода</td></tr><tr><td>Возможности</td><td>Любая логика на стандартной библиотеке Python</td><td>Модули «запрос → до 3 GET-запросов → таблица», площадки, темы, ссылки, сценарии, данные</td></tr><tr><td>Безопасность</td><td><b>Песочницы нет</b>: полный доступ к компьютеру, ставьте только то, чему доверяете</td><td>Приложение само делает запросы по строгим правилам</td></tr><tr><td>Где ставить</td><td>В приложении: «Плагины» → «Dolphy» (файл, ссылка, каталоги GitHub)</td><td>В приложении: «Плагины» → «Загрузить»; публикация — через этот сайт</td></tr></tbody></table></div>
+<hr />
+<h2 id="быстрый-старт">Быстрый старт</h2>
+<p>Сохраните код в файл <code>hello.dolphyplugin</code> (UTF-8), затем в приложении откройте «Плагины» → вкладка «Dolphy» → «Установить» → «Выбрать файл…». В боковом меню появится раздел «Плагины» с вкладкой «Привет».</p>
+<pre><code>__id__ = "hello"
+__name__ = "Привет"
+__version__ = "1.0"
+__author__ = "vasya"
+__description__ = "Мой первый плагин"
+
+
+class Hello(BasePlugin):
+    def __init__(self):
+        super().__init__()
+        self.name = ""
+
+    def on_plugin_load(self, api):
+        self.add_module("Привет", "Первый плагин", icon="rounded:star")
+
+    def on_name(self, value):
+        self.name = value
+
+    def greet(self):
+        self.toast("Привет, %s!" % (self.name or "мир"))
+
+    def screen_main(self, ui, api, state):
+        return ui.scaffold(
+            title="Привет",
+            show_back=False,
+            content=ui.column([
+                ui.text_field(self.name, self.on_name, label="Имя"),
+                ui.button("Поздороваться", self.greet),
+            ], padding=16, spacing=12),
+        )</code></pre>
+<hr />
+<h2 id="как-устроен-плагин">Как устроен плагин</h2>
+<p><b>Заголовок</b> — первые строки файла, приложение читает их без запуска кода. Каждая переменная — на своей строке, значения — в прямых кавычках, без комментариев после них.</p>
+<div class="tbl"><table><thead><tr><th>Переменная</th><th>Что означает</th></tr></thead><tbody><tr><td><code>__id__</code></td><td>Уникальный id: <code>a-z 0-9 _</code>, до 64 символов</td></tr><tr><td><code>__name__</code>, <code>__version__</code>, <code>__author__</code>, <code>__description__</code></td><td>Название, версия, автор, описание</td></tr><tr><td><code>__icon__</code></td><td>Иконка Material, например <code>rounded:search</code></td></tr><tr><td><code>__permissions__</code></td><td>Что делает плагин: <code>["network", "files", "download", "shell", "hooks"]</code></td></tr><tr><td><code>__library__</code></td><td><code>True</code> (без кавычек) — плагин-библиотека для других плагинов</td></tr><tr><td><code>__dependencies__</code></td><td>Нужные библиотеки: <code>["my_lib"]</code></td></tr></tbody></table></div>
+<p><b>Класс.</b> Плагин — последний в файле наследник <code>BasePlugin</code>. <code>BasePlugin</code>, <code>ui</code> и <code>api</code> импортировать не нужно. <code>self.api</code> появляется после <code>__init__</code>, поэтому всё регистрируйте в <code>on_plugin_load(self, api)</code>.</p>
+<p><b>Вкладка.</b> <code>self.add_module(title, description, icon=…, screen="main")</code> добавляет кнопку в раздел «Плагины» бокового меню.</p>
+<p><b>Экраны.</b> <code>screen_&lt;имя&gt;(self, ui, api, state)</code> возвращает дерево узлов <code>ui.*</code>. После каждого колбэка экран перерисовывается сам; после фоновой работы вызовите <code>self.refresh()</code>. <code>self.navigate("имя")</code> открывает другой экран, «Назад» в шапке возвращает.</p>
+<p><b>Узлы интерфейса:</b> <code>scaffold</code>, <code>column</code>, <code>row</code>, <code>box</code>, <code>lazy_column</code>, <code>lazy_row</code>, <code>card</code>, <code>segmented_list</code>, <code>divider</code>, <code>spacer</code>, <code>text</code>, <code>icon</code>, <code>image</code>, <code>button</code>, <code>bounce_button</code>, <code>split_button</code>, <code>icon_button</code>, <code>chip</code>, <code>function_row</code>, <code>settings_row</code>, <code>floating_toolbar</code>, <code>text_field</code>, <code>switch</code>, <code>checkbox</code>, <code>slider</code>, <code>tabs</code>, <code>button_group</code>, <code>radio_group</code>, <code>dropdown</code>, <code>linear_progress</code>, <code>circular_progress</code>, <code>wavy_progress</code>, <code>log_panel</code>, <code>webview</code>, <code>alert_dialog</code>, <code>empty</code>. Параметры каждого — в полном руководстве <code>docs/PLUGINS.md</code>.</p>
+<p><b>Колбэки</b> — обычные функции: <code>on_click=self.save</code>. Поле ввода передаёт строку, переключатель — bool, ползунок — число, списки выбора — значение опции. Не используйте <code>lambda x=x:</code> — хост передаст в <code>x</code> значение колбэка.</p>
+<p><b>Настройки:</b> <code>self.get_setting(key, default)</code> / <code>self.set_setting(key, value)</code> сохраняются между запусками. <code>api.registerSettings(...)</code> добавляет окно «Настройки» плагина в менеджер (переключатели, ползунки, ссылки на экраны).</p>
+<p><b>Что доступно:</b> HTTP-запросы в фоне (<code>getDevice().httpRequest(…, cb)</code>), файлы в папке плагина (<code>getAndroid().filesRead/filesWrite/…</code>), буфер обмена, хэши и Base64, команды Windows (<code>self.shell</code>), потоки и таймеры, хуки в страницы приложения (<code>hook_screen</code>), сервисы и библиотеки между плагинами, вся стандартная библиотека Python 3.11. Пакетов pip нет.</p>
+<p><b>Не поддерживается на ПК:</b> Bluetooth/BLE, сканирование Wi-Fi, ИК, NFC, USB, root, Shizuku, загрузка DEX/Java, датчики и геолокация. Вызов таких функций даёт понятную ошибку «не поддерживается на этой платформе», а импорт <code>java</code>/<code>android</code> не ломает загрузку. Пока не работают <code>openUrl</code> и системные уведомления <code>notifyShow</code> — используйте буфер обмена и <code>toast</code>.</p>
+<p><b>Запрещено:</b> атакующие функции — BLE-спам, BadUSB/HID, глушилки, перебор паролей, сканирование портов. Такие плагины не устанавливаются. Вызов <code>register_ble_mode(…)</code> / <code>bleAdvertise(…)</code> в коде или подстроки <code>bad_usb</code>, <code>bad_hid</code>, <code>duckyscript</code> в любом месте файла (даже в комментарии) блокируют установку.</p>
+<hr />
+<h2 id="установка-и-отладка">Установка и отладка</h2>
+<ul><li><b>Установка:</b> в приложении «Плагины» → вкладка «Dolphy» → «Установить»: «Выбрать файл…» или ссылка на <code>.dolphyplugin</code> (ссылки GitHub <code>…/blob/…</code> понимаются). Подвкладка «Каталоги» — официальный каталог Dolphy и любые репозитории GitHub (<code>owner/repo</code>).</li><li><b>Перед установкой</b> видны разрешения в трёх группах — «Работает на ПК», «Недоступно на ПК (Android)», «Запрещено» — и предупреждение о полном доступе к компьютеру.</li><li><b>Этот сайт <code>.dolphyplugin</code> не принимает:</b> вкладка «Загрузить» и каталог сайта — только для простых плагинов <code>*.rvp.json</code>. Плагины Dolphy ставятся в приложении и распространяются через каталоги GitHub.</li><li><b>Журнал:</b> карточка плагина → «Журнал» — вывод <code>print</code>, ошибки с трассировкой, вызовы неподдерживаемых функций. Ошибка экрана показывается прямо на странице с кнопкой «Повторить».</li><li><b>Безопасный режим:</b> если приложение или хост упали во время работы плагина, все плагины Dolphy выключаются. Выключите режим на подвкладке «Безопасный режим» и включайте плагины по одному.</li></ul>
+<hr />
+<h2 id="примеры">Примеры</h2>
+<p>Скачайте, установите в приложении и меняйте под себя.</p>
+<div class="tbl"><table><thead><tr><th>Файл</th><th>Что показывает</th></tr></thead><tbody><tr><td><a href="plugins/dolphy/rv_calc.dolphyplugin" download><code>rv_calc.dolphyplugin</code></a></td><td><b>Калькулятор.</b> Простой экран: поле ввода, сетка кнопок, история, кнопка в шапке.</td></tr><tr><td><a href="plugins/dolphy/rv_github_profile.dolphyplugin" download><code>rv_github_profile.dolphyplugin</code></a></td><td><b>OSINT-инструмент.</b> Открытые данные профиля GitHub по нику: фоновые запросы к публичному API, обработка ошибок, окно настроек, второй экран, сохранение отчёта.</td></tr><tr><td><a href="plugins/dolphy/rv_textlib.dolphyplugin" download><code>rv_textlib.dolphyplugin</code></a></td><td><b>Библиотека.</b> Функции и сервис для других плагинов. Ставьте её до «Хэшей».</td></tr><tr><td><a href="plugins/dolphy/rv_hashtool.dolphyplugin" download><code>rv_hashtool.dolphyplugin</code></a></td><td><b>Зависимый плагин.</b> Хэши MD5/SHA, Base64, hex на функциях библиотеки rv_textlib.</td></tr></tbody></table></div>
+<hr />
+<h2 id="простые-плагины-rvpjson">Простые плагины rvp.json</h2>
+<p>Простой плагин — JSON-описание без кода. Его можно проверить и отправить в каталог на вкладке <a href="#upload">«Загрузить»</a>, а в приложении поставить через «Плагины» → «Загрузить». Подробное руководство по формату — <code>docs/PLUGINS-RVP.md</code>, промт для ИИ — <code>docs/PLUGINS-RVP-AI-PROMPT.md</code>.</p>
+<div class="tbl"><table><thead><tr><th>Файл</th><th>Что показывает</th></tr></thead><tbody><tr><td><a href="plugins/example.module.rvp.json" download><code>example.module.rvp.json</code></a></td><td><b>Модули.</b> Поиск репозиториев GitHub и данные домена из RDAP.</td></tr><tr><td><a href="plugins/example.sites.rvp.json" download><code>example.sites.rvp.json</code></a></td><td><b>Площадки для ников.</b> GitHub, Codeberg и DEV Community.</td></tr><tr><td><a href="plugins/example.theme.rvp.json" download><code>example.theme.rvp.json</code></a></td><td><b>Темы.</b> Тёмная «Океан» и светлая «Песок».</td></tr><tr><td><a href="plugins/example.web.rvp.json" download><code>example.web.rvp.json</code></a></td><td><b>Ветки паутины.</b> Веб-архивы и открытые карты.</td></tr><tr><td><a href="plugins/example.pack.rvp.json" download><code>example.pack.rvp.json</code></a></td><td><b>Пакет.</b> Модуль, площадка, тема и ветка в одном файле.</td></tr><tr><td><a href="plugins/example.other.rvp.json" download><code>example.other.rvp.json</code></a></td><td><b>Ссылки, сценарии, «Другое».</b> Подборка сайтов, сценарии и заметки.</td></tr></tbody></table></div>
+<hr />
+<h2 id="ai">Промт для ИИ</h2>
+<p>Плагин <code>.dolphyplugin</code> может написать ChatGPT, Claude, Gemini или другой ИИ-чат. Текст ниже объясняет модели формат файла, весь API интерфейса, ограничения ПК и запреты и просит выдать один файл целиком с самопроверкой по чек-листу.</p>
+<ol><li>Нажмите «Скопировать промт» и вставьте текст в чат.</li><li>Замените строку <code>[ОПИШИТЕ, КАКОЙ ПЛАГИН НУЖЕН]</code> своим описанием, например: «инструмент, который по домену показывает его сертификаты из crt.sh».</li><li>Сохраните ответ в файл <code>&lt;id&gt;.dolphyplugin</code> и установите в приложении: «Плагины» → «Dolphy» → «Установить».</li></ol>
+<div class="ai-bar"><button type="button" class="b" id="ai-copy">Скопировать промт</button><span class="small" id="ai-msg" role="status"></span></div>
+<pre class="ai-prompt" id="ai-prompt">Ты пишешь плагин для Revenge OSINT — настольного приложения для Windows (поиск по открытым источникам). Плагин — один файл .dolphyplugin на Python 3.11, совместимый с плагинами Dolphy. Приложение запускает его в процессе-хосте и рисует интерфейс из дерева узлов ui.*.
+
+ЧТО НУЖНО СДЕЛАТЬ
+[ОПИШИТЕ, КАКОЙ ПЛАГИН НУЖЕН]
+
+ФОРМАТ ОТВЕТА (обязательно)
+- Выдай ОДИН файл целиком, в одном блоке кода ```python, без сокращений и «…». Перед блоком — одна строка с именем файла: &lt;__id__&gt;.dolphyplugin. После блока — не больше 5 коротких строк: что делает плагин и какие разрешения он покажет.
+- Если задача требует запрещённого или того, чего нет на ПК (см. ниже), не выдумывай: сделай то, что возможно, и одной строкой скажи, что опущено и почему.
+
+ЗАГОЛОВОК (первые строки файла, читаются регулярными выражениями без запуска кода)
+__id__ = "vasya_tool"            # только a-z 0-9 _ (дефис допустим, но не для библиотек), до 64 символов, уникальный
+__name__ = "Название"
+__version__ = "1.0.0"
+__author__ = "автор"
+__description__ = "Коротко, что делает"
+__icon__ = "rounded:search"      # имя иконки Material
+__permissions__ = ["network"]    # только если нужны: network, download, files, shell, hooks
+# __library__ = True             # только для плагина-библиотеки (без кавычек)
+# __dependencies__ = ["lib_id"]  # только если нужна библиотека
+Правила: каждая переменная с начала отдельной строки; строки — в прямых кавычках, после кавычки на той же строке ничего (никаких комментариев); списки — в [ ], элементы в кавычках. Внутри файла __name__ — переменная заголовка, это нормально.
+Иконки, которые приложение показывает (иначе — значок «плагин»): search, manage_search, travel_explore, public, language, hub, apps, dashboard, category, library_books, security, shield, lock, policy, monitor_heart, timeline, insights, speed, history, schedule, timer, refresh, sync, update, bar_chart, analytics, query_stats, description, article, note, code, terminal, translate, build, handyman, calculate, qr_code, games, palette, person, account_circle, badge, star, auto_awesome, extension, storage, dns, database, save, folder, settings, tune, info, help.
+
+КЛАСС ПЛАГИНА
+- BasePlugin, ui и api уже есть в пространстве имён — НЕ импортируй их. Плагин — последний в файле класс-наследник BasePlugin; создаётся без аргументов.
+- self.api и self.ui выставляются ПОСЛЕ __init__: в __init__ только начальное состояние (super().__init__(); self.x = …). Регистрации — в on_plugin_load(self, api).
+- Хост вызывает функции с тем числом позиционных аргументов, которое они принимают.
+
+ЖИЗНЕННЫЙ ЦИКЛ И ОГРАНИЧЕНИЯ ВРЕМЕНИ
+- on_plugin_load(api) → on_plugin_enable(api) → событие activity_create. Выключение/обновление: on_plugin_disable(api), on_plugin_unload(api). Объект пересоздаётся при каждом включении — долговременное храни в настройках/файлах.
+- Загрузка ≤ 15 с, экран ≤ 5 с, колбэк ≤ 10 с, событие/сервис ≤ 5 с. Сеть, файлы, команды и всё долгое — только в фоне (httpRequest с колбэком или threading.Thread), затем self.refresh().
+
+ВКЛАДКА В МЕНЮ
+self.add_module(title, description="", icon="extension", screen="main", order=0) в on_plugin_load — кнопка в разделе «Плагины» бокового меню, открывает screen_&lt;screen&gt;. Без add_module у плагина нет вкладки (так только у библиотек).
+
+ЭКРАНЫ
+- def screen_&lt;имя&gt;(self, ui, api, state): return &lt;один узел ui.*&gt;. Главный — screen_main.
+- Экран перерисовывается автоматически ПОСЛЕ КАЖДОГО колбэка: колбэк меняет self.*, экран строится из self.*. Вне колбэков (поток, ответ сети, таймер) — self.refresh().
+- self.navigate("имя") — открыть свой экран (стек, «Назад» в шапке scaffold). self.navigate_app(route) — раздел приложения: home, search, web, modules, catalog, monitor, toolbox, profile, plugins, history, stats, report, database, settings, about.
+- Дерево должно сериализоваться в JSON. В children можно вкладывать списки и None (пропускается).
+
+СПРАВОЧНИК ui.* (имя(параметры по умолчанию) → что колбэк получает)
+Каркас и раскладка:
+ui.scaffold(content, title=None, show_back=True, fab=None, actions=None) — шапка с заголовком/«Назад»/кнопками; на главном экране ставь show_back=False.
+ui.top_action(icon="extension", on_click=None) — кнопка в actions шапки.
+ui.column(children, padding=0, spacing=8, fill_max_size=False); ui.row(children, padding=0, spacing=8, fill_max_width=True) — ряд переносится, если не влез; ui.box(children, padding=0, fill_max_size=False) — слои; ui.lazy_column(items, spacing=4, fill_max_size=True); ui.lazy_row(items, spacing=4) — у lazy_* второй позиционный аргумент spacing, padding передавай только именем (padding=8).
+Выравнивание (доп. kwargs у column/row/box): horizontal_alignment / vertical_alignment = "start"|"center"|"end"; horizontal_arrangement / vertical_arrangement = "start"|"center"|"end"|"spaceBetween"|"spaceAround"|"spaceEvenly".
+ui.card(children, padding=16, index=None, count=None, on_click=None); ui.segmented_list(children, spacing=4); ui.divider(vertical=False); ui.spacer(height=8, width=0); ui.empty().
+Текст и картинки:
+ui.text(text="", style="bodyMedium", color=None, max_lines=None) — style: displayLarge|displayMedium|displaySmall|headlineLarge|headlineMedium|headlineSmall|titleLarge|titleMedium|titleSmall|bodyLarge|bodyMedium|bodySmall|labelLarge|labelMedium|labelSmall.
+ui.icon(name="extension", size=24, tint=None); ui.image(source="", width=None, height=None, scale="fit", corner_radius=0, fill_max_width=False, content_description="") — source: https://…, data:image/…, или путь к файлу в папке плагина; scale: fit|crop|fill|inside|none.
+ui.linear_progress(progress=None, fill_max_width=True); ui.circular_progress(progress=None, size=40); ui.wavy_progress(progress=None, size=64) — progress 0..1, None = бесконечная анимация.
+ui.log_panel(text="", max_height=200) — моноширинный вывод; ui.webview(url=None, html=None, fill_max_size=True, height=320) — изолированный iframe (url только http/https).
+Цвета: primary, muted, error, success, warning, onSurface, surface или "#RRGGBB" / "#AARRGGBB".
+Кнопки и строки (колбэк без значения):
+ui.button(text="", on_click=None, style="filled", enabled=True, fill_max_width=False) — style: filled|tonal|outlined|text|elevated; ui.bounce_button(то же); ui.split_button(primary_text="", on_primary=None, on_secondary=None, enabled=True); ui.icon_button(icon="extension", on_click=None, enabled=True); ui.chip(text="", selected=False, on_click=None); ui.function_row(title="", description="", icon="extension", icon_tint=None, on_click=None); ui.settings_row(title="", subtitle="", icon=None, on_click=None, trailing=None); ui.floating_toolbar(items) + ui.toolbar_item(icon="extension", on_click=None, selected=False, label="").
+Ввод:
+ui.text_field(value="", on_change=None, label="", single_line=True, fill_max_width=True) → str (вся строка при каждом вводе; enabled=False тоже можно)
+ui.switch(checked=False, on_change=None, title="", subtitle="", enabled=True) → bool; ui.checkbox(то же) → bool
+ui.slider(value=0.0, on_change=None, minimum=0.0, maximum=1.0, title="", steps=0) → float
+ui.tabs(tabs, selected=0, on_select=None) → int
+ui.button_group(options, selected=None, on_select=None); ui.radio_group(options, selected=None, on_select=None, title=""); ui.dropdown(options, selected=None, on_select=None, label="", enabled=True) → value опции. options: ["a","b"] или [("a","Подпись")] или [{"value":"a","label":"A"}].
+Диалог: ui.alert_dialog(show=True, title="", message="", confirm_text="OK", dismiss_text="Cancel", on_confirm=None, on_dismiss=None, cancelable=True, buttons=None) — показывается, пока возвращается из экрана; buttons = [{"text":…, "style":"text", "on_click": fn}].
+Других типов узлов нет: неизвестный ui.foo() ничего не рисует.
+
+КОЛБЭКИ
+- Передавай функции: on_click=self.save. Обработчик может принимать значение (def on_text(self, value)) или нет (def save(self)).
+- НЕЛЬЗЯ lambda x=x: … — хост передаст значение колбэка первым аргументом, и x станет None. Для параметров — фабрика: def opener(self, k): return lambda: self.press(k).
+- Колбэк под замком плагина: никаких долгих операций внутри.
+
+НАСТРОЙКИ
+- self.get_setting(key, default) / self.set_setting(key, value) — любые JSON-значения, сохраняются между запусками. set_setting перерисовывает экраны и вызывает on_setting_changed(self, payload) с {"key","value"}.
+- Окно «Настройки» плагина в менеджере: api.registerSettings(title, items, order=0) в on_plugin_load. items: {"type":"header","title"}, {"type":"switch","key","title","subtitle","default"}, {"type":"slider","key","title","subtitle","min","max","default","steps"}, {"type":"nav","title","subtitle","icon","screen"}, {"type":"card","title","subtitle","icon","screen"?}. В коде читай с ТЕМ ЖЕ default. Текстовых полей там нет — делай свой экран с ui.text_field.
+
+СОБЫТИЯ, ХУКИ, СЕРВИСЫ
+- События: on_&lt;имя&gt;(self, payload) или on_event(self, name, payload): activity_create, activity_destroy, navigation (payload — маршрут, напр. "search" или "dplug/&lt;id&gt;/&lt;экран&gt;"), setting_changed.
+- self.hook_screen(route, screen="main", mode="overlay", priority=0) — встроить свой экран в страницу приложения (route — имя страницы, * — шаблон; mode: top|bottom|overlay|fab|replace). Экран хука получает state["hook"] == True.
+- hook_surface и hook_action регистрируются, но в Revenge не срабатывают — не используй их.
+- Сервисы: self.provide_service("name.x") + метод service_name_x_&lt;op&gt;(self, payload) (небуквенные символы → «_»); вызов: self.call_service("name.x", "&lt;op&gt;", payload) → значение (LookupError, если провайдера нет).
+- Библиотека: __library__ = True, класс-наследник BasePlugin обязателен (можно пустой). Зависимый: __dependencies__ = ["lib_id"] и import dolphy_plugin_lib_id as lib.
+
+API (работает на ПК)
+Сеть — dev = self.api.getDevice():
+- dev.httpRequest(method, url, body_or_None, headers_json_str, cb) — фон, cb(raw): res = json.loads(raw) → {"ok": статус 200–399, "status", "headers", "body": str, "error"?}; затем self.refresh(). Указывай заголовок User-Agent.
+- dev.httpDownload(url, path, cb) → cb(json {"ok","path","size","error"?}); dev.tcpReachable(host, port, timeout_ms) → bool; dev.pingHost(host, timeout_ms) → bool.
+- Можно urllib.request в своём потоке. Только публичные API без обхода авторизации, платного доступа и капчи.
+Файлы — a = self.api.getAndroid(); пути относительные к папке плагина (кнопка «Папка» в менеджере):
+- a.filesRead(path) → str, a.filesWrite(path, text) → bool, a.filesAppend, a.filesReadBase64, a.filesWriteBase64, a.filesList(path) → JSON-строка, a.filesStat(path) → JSON-строка, a.filesExists, a.filesMkdir, a.filesDelete, a.filesCopy(src,dst), a.filesMove(src,dst), a.filesAbsolute(path), a.filesShare(path) (показать в Проводнике), a.filesOpenWith(path).
+- Обычные open(), os, shutil, sqlite3 тоже работают.
+Буфер, сообщения: a.clipboardGet() → str, a.clipboardSet(text) → bool, self.toast(text). a.shareText(text) — копирует в буфер.
+Крипто: a.cryptoHash("sha256", text) (md5|sha1|sha256|sha512) → hex, a.cryptoBase64(text, decode=False), a.cryptoHex(text, decode=False), a.cryptoRandomHex(n), a.cryptoUuid(). Или hashlib/base64.
+Прочее: a.audioTone(freq_hz, ms); a.audioPlayFile(path) / a.audioPlayUrl(url) — только WAV; a.batteryJson(); a.deviceInfoExtendedJson().
+Shell: self.shell(cmd) → {"ok","code","out","err","via"} (cmd.exe, таймаут 60 с) — только если правда нужно, и в потоке.
+Ассеты: self.download_assets([{"url","path","sha256"?,"maxBytes"?}], on_result) — с подтверждением пользователя; self.asset_path(path) → путь или None.
+Таймеры и потоки: threading.Thread(..., daemon=True), threading.Timer; после изменения состояния — self.refresh().
+Журнал: print() и исключения видны в «Журнале» плагина.
+Библиотеки: вся стандартная библиотека Python 3.11. pip-пакетов НЕТ (никаких requests, bs4, numpy и т. п.).
+
+НЕ РАБОТАЕТ НА ПК — не используй
+- Android-железо: Bluetooth/BLE, Wi-Fi-сканирование, ИК, NFC, USB, датчики, геолокация, вибрация; root и Shizuku; DEX/Java (load_dex_*, invoke_java, jclass для классов вне белого списка …); openSettings/startActivity/dial; Android Context/Activity. Вызов бросает PlatformNotSupported (подкласс RuntimeError).
+- a.openUrl(url) и a.notifyShow(...) сейчас ничего не делают — вместо них копируй ссылку в буфер и показывай текст/toast.
+- JavaScript-плагины Dolphy не поддерживаются.
+
+ЗАПРЕЩЕНО (установка будет отклонена или функция заблокирована)
+- Атакующие функции: BLE-спам, BadUSB/HID/DuckyScript, глушилки, перебор паролей, сканирование портов (portScan запрещён), DoS/стресс-тесты, обход авторизации, фишинг, кража данных, слежка за людьми, вредоносный код, скрытая передача данных.
+- Блокируют установку: ble_spam/bad_usb/bad_hid в __permissions__; вызовы register_ble_mode(…), registerBleMode(…), bleAdvertise(…) в коде; подстроки bad_usb, bad_hid, duckyscript в ЛЮБОМ месте файла (включая комментарии и строки, без учёта регистра). Слова wifi, usb, bluetooth, infrared, gatt без необходимости не пиши: пользователь увидит лишние «Android-разрешения».
+- eval/exec над вводом пользователя.
+
+РАЗРЕШЕНИЯ
+__permissions__ — честный список из: network (httpRequest, tcpReachable, pingHost, urllib), download (httpDownload, download_assets), files (filesRead/filesWrite, asset_path, работа с файлами), shell (self.shell / shellExec), hooks (hook_screen). Песочницы нет: это информация для пользователя.
+
+ОБРАЗЕЦ СТРУКТУРЫ
+__id__ = "demo_tool"
+__name__ = "Демо"
+__version__ = "1.0.0"
+__author__ = "ai"
+__description__ = "Пример"
+__icon__ = "rounded:search"
+__permissions__ = ["network"]
+
+import json
+import urllib.parse
+
+class Demo(BasePlugin):
+    def __init__(self):
+        super().__init__()
+        self.query, self.result, self.busy = "", "", False
+
+    def on_plugin_load(self, api):
+        self.add_module("Демо", "Пример", icon="rounded:search")
+
+    def on_query(self, value):
+        self.query = value or ""
+
+    def run(self):
+        self.busy = True
+        def done(raw):
+            res = json.loads(raw)
+            self.result = res["body"][:500] if res["ok"] else "Ошибка HTTP %s" % res["status"]
+            self.busy = False
+            self.refresh()
+        self.api.getDevice().httpRequest("GET", "https://example.org/?q=" + urllib.parse.quote(self.query), None,
+                                         json.dumps({"User-Agent": "RevengeOSINT-plugin"}), done)
+
+    def screen_main(self, ui, api, state):
+        return ui.scaffold(title="Демо", show_back=False, content=ui.column([
+            ui.text_field(self.query, self.on_query, label="Запрос"),
+            ui.button("Найти", self.run, enabled=not self.busy),
+            ui.linear_progress() if self.busy else None,
+            ui.text(self.result),
+        ], padding=16, spacing=12))
+
+ЧЕК-ЛИСТ ПЕРЕД ОТВЕТОМ (проверь каждый пункт)
+1. Заголовок: __id__ из a-z0-9_, все строки в прямых кавычках, без комментариев после значений; имя файла = __id__ + ".dolphyplugin".
+2. Ровно один класс-наследник BasePlugin (последний в файле); нет import BasePlugin/ui/api; в __init__ нет self.api/self.ui.
+3. add_module вызывается в on_plugin_load (если это не библиотека); для каждого screen=…/navigate(…) есть screen_&lt;имя&gt;.
+4. Каждый screen_* возвращает узел ui.*; только типы из справочника; дерево — JSON (никаких объектов, bytes, set).
+5. Нет lambda x=x:; колбэки принимают значение там, где оно приходит.
+6. Нет блокирующих сетевых/файловых/shell-операций в screen_* и колбэках; фоновые результаты → self.refresh().
+7. Ошибки сети и пустые ответы обработаны и показаны пользователю; ввод проверен и экранирован (urllib.parse.quote).
+8. Только стандартная библиотека; нет pip-пакетов, Android-API, openUrl/notifyShow, hook_action/hook_surface.
+9. Нет запрещённых функций и подстрок (register_ble_mode, registerBleMode, bleAdvertise, bad_usb, bad_hid, duckyscript); __permissions__ совпадает с тем, что реально используется.
+10. Настройки читаются с тем же default, что в registerSettings; long-term состояние — в set_setting или файлах.
+11. Файл выдан целиком одним блоком кода.</pre>
+<h3 id="советы-к-промту">Советы</h3>
+<ul>
+<li><b>Не работает — откройте «Журнал»</b> в карточке плагина: там ошибка с номером строки. Перешлите её ИИ и попросите исправить только это место.</li>
+<li><b>Проверьте адреса API в браузере</b>: ИИ иногда выдумывает адреса и названия полей. Нужны публичные API без ключа.</li>
+<li><b>Прочитайте код перед установкой</b>: у плагина полный доступ к компьютеру. Сомнительные места (команды, запись файлов вне папки плагина, отправка данных) попросите ИИ объяснить или убрать.</li>
+<li>Этот промт — для <code>.dolphyplugin</code>. Для простого плагина <code>*.rvp.json</code>, который можно отправить в каталог сайта, используйте <code>docs/PLUGINS-RVP-AI-PROMPT.md</code>.</li>
+<li>Тот же промт лежит в репозитории: <code>docs/PLUGINS-AI-PROMPT.md</code>.</li>
+</ul>
+
+    </article>
+  </section>
+</main>
+
+<footer>
+  <div class="foot-main">
+    <div>
+      <p class="brand-foot">REVENGE<b>OSINT</b></p>
+      <p class="note">Разведка по открытым источникам.</p>
+    </div>
+    <nav class="foot-nav">
+      <a href="index.html">Главная</a>
+      <a href="plugins.html">Плагины</a>
+      <a href="terms.html">Условия</a>
+      <a href="refund.html">Возврат</a>
+      <a href="privacy.html">Конфиденциальность</a>
+    </nav>
+  </div>
+  <p class="disclaimer">
+    Приложение использует только открытые источники. Пользователь отвечает за законность
+    своих действий: сканирование чужих систем без разрешения владельца и слежка за людьми запрещены.
+  </p>
+</footer>
+
+<script type="module" src="plugins-page.js?v=1"></script>
+</body>
+</html>
